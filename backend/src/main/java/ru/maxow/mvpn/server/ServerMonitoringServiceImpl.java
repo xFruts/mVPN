@@ -72,7 +72,8 @@ public class ServerMonitoringServiceImpl implements ServerMonitoringService {
         updateUptimePercentage(server, false);
         saveServerSafely(server);
       } catch (Exception ex) {
-        log.warn("Could not save inactive status for server '{}': {}", server.getName(), ex.getMessage());
+        log.warn("Could not save inactive status for server '{}': {}",
+            server.getName(), ex.getMessage());
       }
     }
   }
@@ -112,7 +113,8 @@ public class ServerMonitoringServiceImpl implements ServerMonitoringService {
       jsch.setHostKeyRepository(hkr);
 
       if (isKeyAuth(server)) {
-        byte[] privateKey = sshKeyStorageService.downloadPrivateKey(server.getSshPrivateKeyObjectKey());
+        byte[] privateKey = sshKeyStorageService.downloadPrivateKey(
+            server.getSshPrivateKeyObjectKey());
         jsch.addIdentity("server-" + server.getId(), privateKey, null, null);
       }
 
@@ -160,7 +162,8 @@ public class ServerMonitoringServiceImpl implements ServerMonitoringService {
     SshAuthType authType = resolveAuthType(server);
 
     if (SshAuthType.KEY.equals(authType)
-        && (server.getSshPrivateKeyObjectKey() == null || server.getSshPrivateKeyObjectKey().isBlank())) {
+        && (server.getSshPrivateKeyObjectKey() == null
+            || server.getSshPrivateKeyObjectKey().isBlank())) {
       throw new IllegalArgumentException(
           "SSH key auth requires sshPrivateKeyObjectKey for server '" + server.getName() + "'.");
     }
@@ -178,7 +181,8 @@ public class ServerMonitoringServiceImpl implements ServerMonitoringService {
    * 1.86 1.50 1.20 1/234 5678
    * 4
    * </pre>
-   * Load is stored as percent of CPU capacity: {@code round(load1m / nproc * 100)}, clamped to 0–100.
+   * Load is stored as percent of CPU capacity:
+   * {@code round(load1m / nproc * 100)}, clamped to 0–100.
    * Also accepts legacy {@code uptime} text with {@code load average:} (assumes 1 CPU).
    */
   void parseLoadResponse(Server server, String response) {
@@ -224,8 +228,10 @@ public class ServerMonitoringServiceImpl implements ServerMonitoringService {
   }
 
   private void updateUptimePercentage(Server server, boolean isSuccessfulCheck) {
-    long successfulChecks = server.getSuccessfulChecks() != null ? server.getSuccessfulChecks() : 0;
-    long failedChecks = server.getFailedChecks() != null ? server.getFailedChecks() : 0;
+    long successfulChecks = server.getSuccessfulChecks() != null
+        ? server.getSuccessfulChecks() : 0;
+    long failedChecks = server.getFailedChecks() != null
+        ? server.getFailedChecks() : 0;
 
     if (isSuccessfulCheck) {
       successfulChecks++;

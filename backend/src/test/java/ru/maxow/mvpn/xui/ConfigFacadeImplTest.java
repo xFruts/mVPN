@@ -70,7 +70,8 @@ class ConfigFacadeImplTest {
     SubscriptionTrafficState defaultTrafficState = new SubscriptionTrafficState();
     defaultTrafficState.setUsedBytes(0L);
     org.mockito.Mockito.lenient()
-        .when(trafficStateService.syncTrafficForSubscription(any(User.class), any(Subscription.class)))
+        .when(trafficStateService.syncTrafficForSubscription(
+            any(User.class), any(Subscription.class)))
         .thenReturn(defaultTrafficState);
 
     org.mockito.Mockito.lenient()
@@ -109,7 +110,8 @@ class ConfigFacadeImplTest {
     when(xuiPanelService.getVlessConfig(server2, user)).thenReturn("vless://ok-2");
 
     SubscriptionConfigPayload payload = configFacade.getSubscriptionConfig(code);
-    String decoded = new String(Base64.getDecoder().decode(payload.body()), StandardCharsets.UTF_8);
+    String decoded = new String(
+        Base64.getDecoder().decode(payload.body()), StandardCharsets.UTF_8);
 
     assertThat(payload.format()).isEqualTo(SubscriptionFormat.VLESS);
     assertThat(decoded).isEqualTo("vless://ok-2");

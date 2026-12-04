@@ -64,7 +64,9 @@ public class SecurityConfig {
                 "/swagger-resources/**",
                 "/webjars/**"
             ).permitAll()
-            .requestMatchers("/api/openapi.yaml", "/api/components/**", "/api/paths/**").permitAll()
+            .requestMatchers(
+                "/api/openapi.yaml", "/api/components/**", "/api/paths/**"
+            ).permitAll()
 
             .requestMatchers(
                 "/actuator/health",

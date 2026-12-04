@@ -40,7 +40,8 @@ public class PaymentSettings {
   @Column(name = "requisites", nullable = false, length = 500)
   String requisites;
 
-  // TODO: Пока что данное поле игнорируется. После привязки к mID нужно будет связать с пользователем.
+  // TODO: Пока поле игнорируется. После привязки к mID его нужно будет связать
+  // с пользователем.
   @Column(name = "created_by")
   Long createdBy;
 

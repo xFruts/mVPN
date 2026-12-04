@@ -28,7 +28,10 @@ public class BroadcastListener {
   UserService userService;
   TelegramSenderService senderService;
 
-  @KafkaListener(topics = "${app.kafka.topics.broadcast}", groupId = "${app.kafka.groups.broadcast}")
+  @KafkaListener(
+      topics = "${app.kafka.topics.broadcast}",
+      groupId = "${app.kafka.groups.broadcast}"
+  )
   public void handleBroadcast(BroadcastRequestDto broadcastRequestDto) {
     if (broadcastRequestDto == null
         || broadcastRequestDto.getMessage() == null

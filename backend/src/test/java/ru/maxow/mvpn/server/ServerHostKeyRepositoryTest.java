@@ -100,7 +100,7 @@ class ServerHostKeyRepositoryTest {
   }
 
   @Test
-  @DisplayName("Given empty stored host key and non-null key in remove(host,type,byte[]) When remove Then do nothing")
+  @DisplayName("Removing with an empty stored key does nothing")
   void givenEmptyHostKeyAndNonNullKeyWhenRemoveThenDoNothing() {
     Server server = new Server();
     server.setHostKey("");

@@ -26,7 +26,8 @@ class VlessLinkBuilder {
       JsonNode streamSettings = inbound.streamSettings();
 
       if (clientSettings == null || !clientSettings.get("enable").asBoolean(false)) {
-        log.info("XUI client is disabled or missing in inbound settings. inboundId={}, clientId={}",
+        log.info(
+            "XUI client is disabled or missing in inbound settings. inboundId={}, clientId={}",
             inbound.id(), clientSettings != null ? clientSettings.path("id").asString() : "null");
         return null;
       }

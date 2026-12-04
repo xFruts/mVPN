@@ -260,11 +260,14 @@ class ConnectionCommandHandlerTest {
     assertThat(handler.supports(updateWithText(1L, "🔗 Connection"))).isTrue();
     assertThat(handler.supports(updateWithCallback(1L, TelegramKeyboardFactory.CB_GUIDE_HAPP)))
         .isTrue();
-    assertThat(handler.supports(updateWithCallback(1L, TelegramKeyboardFactory.CB_GUIDE_V2RAYTUN)))
+    assertThat(handler.supports(updateWithCallback(
+        1L, TelegramKeyboardFactory.CB_GUIDE_V2RAYTUN)))
         .isTrue();
-    assertThat(handler.supports(updateWithCallback(1L, TelegramKeyboardFactory.CB_CONNECTION_BACK)))
+    assertThat(handler.supports(updateWithCallback(
+        1L, TelegramKeyboardFactory.CB_CONNECTION_BACK)))
         .isTrue();
-    assertThat(handler.supports(updateWithCallback(1L, TelegramKeyboardFactory.CB_GET_VLESS_KEY)))
+    assertThat(handler.supports(updateWithCallback(
+        1L, TelegramKeyboardFactory.CB_GET_VLESS_KEY)))
         .isTrue();
     assertThat(handler.supports(updateWithText(1L, "/other"))).isFalse();
   }
