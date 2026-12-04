@@ -99,6 +99,16 @@ public class ServerServiceImpl implements ServerService {
   }
 
   @Override
+  public ServerResponseDto updateServerIp(Long id, UpdateServerIpRequestDto request) {
+    Server server = serverRepository.findById(id)
+        .orElseThrow(() -> new NotFoundException("Server", id));
+
+    server.setIp(request.getIp());
+    server = serverRepository.save(server);
+    return serverMapper.toDto(server);
+  }
+
+  @Override
   public UploadSshKeyResponseDto uploadServerSshKey(MultipartFile file) {
     if (file == null || file.isEmpty()) {
       throw new BadRequestException("SSH key file is required");

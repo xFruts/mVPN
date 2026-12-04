@@ -38,6 +38,10 @@ export interface ServerPut {
     webBasePath: string;
 }
 
+export interface ServerIpPatch {
+    ip: string;
+}
+
 export interface ServerGet {
     name: string;
     location: string;

@@ -3,21 +3,18 @@ import { NavLink, useLocation } from "react-router";
 import styles from "./Sidebar.module.css";
 import Logo from "../../assets/images/Logo.tsx"
 import {
-    LayoutGrid,
     ShieldCheck,
     Tag,
     CreditCard,
     Wallet,
     MessageSquare,
     Users,
-    Settings,
     ChevronLeft,
     ChevronRight,
     X
 } from "lucide-react";
 
 const serviceItems = [
-    { state: "payment", icon: <LayoutGrid size={20} />, text: "Оплата" },
     { state: "users", icon: <Users size={20} />, text: "Пользователи" },
     {
         state: "sendMessages",
@@ -28,7 +25,6 @@ const serviceItems = [
     { state: "promotional", icon: <Tag size={20} />, text: "Промокоды" },
     { state: "tariffs", icon: <CreditCard size={20} />, text: "Тарифы" },
     { state: "paying/transactions", icon: <Wallet size={20} />, text: "Платежи" },
-    { state: "settings", icon: <Settings size={20} />, text: "Настройки" },
 ];
 
 interface SidebarProps {

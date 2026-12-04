@@ -178,6 +178,40 @@ ServerStatusUpdate:
       403:
         $ref: '../components/responses/error/Forbidden.yaml'
 
+ServerIpUpdate:
+  patch:
+    operationId: updateServerIp
+    summary: Изменить IP-адрес сервера
+    tags: [Servers]
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/servers/UpdateServerIpRequestDto.yaml'
+    responses:
+      '200':
+        description: IP-адрес сервера обновлен
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas/servers/ServerResponseDto.yaml'
+      '400':
+        $ref: '../components/responses/error/BadRequest.yaml'
+      401:
+        $ref: '../components/responses/error/Unauthorized.yaml'
+      403:
+        $ref: '../components/responses/error/Forbidden.yaml'
+      '404':
+        $ref: '../components/responses/error/NotFound.yaml'
+
 ServerSshKeyUpload:
   post:
     operationId: uploadServerSshKey

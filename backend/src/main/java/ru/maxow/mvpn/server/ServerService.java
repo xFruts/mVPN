@@ -22,6 +22,8 @@ public interface ServerService {
 
   ServerResponseDto updateServerStatus(Long id, ServerStatus status);
 
+  ServerResponseDto updateServerIp(Long id, UpdateServerIpRequestDto request);
+
   UploadSshKeyResponseDto uploadServerSshKey(MultipartFile file);
 
   void deleteServer(Long id);

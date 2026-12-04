@@ -9,7 +9,10 @@ const App = () => {
     const { authenticated } = useAdmin();
     return (
         <Routes>
-            <Route path="/" element={<MainLanding />} />
+            <Route
+                path="/"
+                element={authenticated ? <Navigate to="/users" replace /> : <MainLanding />}
+            />
             <Route
                 path="/*"
                 element={authenticated ? <MainContent /> : <Navigate to="/" />}

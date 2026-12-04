@@ -329,6 +329,78 @@ class ServerServiceTest {
   }
 
   @Nested
+  @DisplayName("Обновление IP сервера (PATCH /v1/servers/{id}/ip)")
+  class UpdateServerIpTests {
+
+    @Test
+    @DisplayName("Должен изменить IP, сохранив остальные данные сервера")
+    void shouldUpdateIpWithoutChangingOtherServerFields() {
+      testServer.setCountryEmoji("🇷🇺");
+      testServer.setLogin("test-ssh-login");
+      testServer.setPassword("test-ssh-password");
+      testServer.setSshPrivateKeyObjectKey("test-ssh-key");
+      testServer.setXuiLogin("test-xui-login");
+      testServer.setXuiPassword("test-xui-password");
+      testServer.setXuiAuthToken("test-xui-token");
+      testServer.setPort(2053);
+      testServer.setWebBasePath("test-panel-path");
+      UpdateServerIpRequestDto request = new UpdateServerIpRequestDto();
+      request.setIp("2.2.2.2");
+
+      ServerResponseDto response = new ServerResponseDto();
+      response.setId(1L);
+      response.setIp("2.2.2.2");
+
+      when(serverRepository.findById(1L)).thenReturn(Optional.of(testServer));
+      when(serverRepository.save(testServer)).thenReturn(testServer);
+      when(serverMapper.toDto(testServer)).thenReturn(response);
+
+      ServerResponseDto result = serverService.updateServerIp(1L, request);
+
+      assertThat(result.getIp()).isEqualTo("2.2.2.2");
+      assertThat(testServer.getIp()).isEqualTo("2.2.2.2");
+      assertThat(testServer.getName()).isEqualTo("Moscow-1");
+      assertThat(testServer.getLocation()).isEqualTo("RU-MOW");
+      assertThat(testServer.getStatus()).isEqualTo(ServerStatus.ACTIVE);
+      assertThat(testServer.getMaxUsers()).isEqualTo(200);
+      assertThat(testServer.getMaxTraffic()).isEqualTo(1000);
+      assertThat(testServer.getCountryEmoji()).isEqualTo("🇷🇺");
+      assertThat(testServer.getLogin()).isEqualTo("test-ssh-login");
+      assertThat(testServer.getPassword()).isEqualTo("test-ssh-password");
+      assertThat(testServer.getSshPrivateKeyObjectKey()).isEqualTo("test-ssh-key");
+      assertThat(testServer.getXuiLogin()).isEqualTo("test-xui-login");
+      assertThat(testServer.getXuiPassword()).isEqualTo("test-xui-password");
+      assertThat(testServer.getXuiAuthToken()).isEqualTo("test-xui-token");
+      assertThat(testServer.getPort()).isEqualTo(2053);
+      assertThat(testServer.getWebBasePath()).isEqualTo("test-panel-path");
+
+      verify(serverRepository).findById(1L);
+      verify(serverRepository).save(testServer);
+      verify(serverMapper).toDto(testServer);
+    }
+
+    @Test
+    @DisplayName("Должен выбросить NotFoundException для неизвестного сервера")
+    void shouldThrowNotFoundWhenUpdatingIpForNonExistentServer() {
+      UpdateServerIpRequestDto request = new UpdateServerIpRequestDto();
+      request.setIp("2.2.2.2");
+      when(serverRepository.findById(999L)).thenReturn(Optional.empty());
+
+      assertThatThrownBy(() -> serverService.updateServerIp(999L, request))
+          .isInstanceOf(NotFoundException.class)
+          .satisfies(error -> {
+            NotFoundException exception = (NotFoundException) error;
+            assertThat(exception.getEntityName()).isEqualTo("Server");
+            assertThat(exception.getIdentifier()).isEqualTo("999");
+          });
+
+      verify(serverRepository).findById(999L);
+      verify(serverRepository, never()).save(any());
+      verify(serverMapper, never()).toDto(any());
+    }
+  }
+
+  @Nested
   @DisplayName("Обновление статуса сервера (PATCH /v1/servers/{id}/status)")
   class UpdateServerStatusTests {
 
