@@ -50,7 +50,7 @@ class XuiSessionClient {
   /**
    * Выполняет логин или возвращает {@code null}, если сервер использует Bearer-аутентификацию.
    *
-   * @return строка cookie для подстановки в {@code Cookie} header, или {@code null} при Bearer-auth
+   * @return cookie для заголовка {@code Cookie} или {@code null} при Bearer-аутентификации
    */
   String login(RestClient restClient, Server server) {
     if (StringUtils.hasText(server.getXuiAuthToken())) {

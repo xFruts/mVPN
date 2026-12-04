@@ -52,7 +52,7 @@ class ServerMonitoringServiceImplDeterministicTest {
   private ServerMonitoringServiceImpl service;
 
   @Test
-  @DisplayName("Given reachable server When update Then ACTIVE, load % from loadavg/nproc, uptime updated")
+  @DisplayName("Reachable server stores normalized load and updates uptime")
   void givenReachableServerWhenUpdateMetricsThenSetActiveAndNormalizedLoad() throws Exception {
     Server server = server("10.0.0.1");
     server.setStatus(ServerStatus.INACTIVE);
@@ -61,7 +61,8 @@ class ServerMonitoringServiceImplDeterministicTest {
 
     when(serverRepository.findAll()).thenReturn(List.of(server));
     when(serverRepository.existsById(1L)).thenReturn(true);
-    when(serverRepository.save(any(Server.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(serverRepository.save(any(Server.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
 
     InetAddress inetAddress = mock(InetAddress.class);
     when(inetAddress.isReachable(5000)).thenReturn(true);
@@ -106,7 +107,8 @@ class ServerMonitoringServiceImplDeterministicTest {
     Server server = server("10.0.0.5");
     when(serverRepository.findAll()).thenReturn(List.of(server));
     when(serverRepository.existsById(1L)).thenReturn(true);
-    when(serverRepository.save(any(Server.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(serverRepository.save(any(Server.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
 
     InetAddress inetAddress = mock(InetAddress.class);
     when(inetAddress.isReachable(5000)).thenReturn(true);
@@ -143,7 +145,8 @@ class ServerMonitoringServiceImplDeterministicTest {
     Server server = server("10.0.0.6");
     when(serverRepository.findAll()).thenReturn(List.of(server));
     when(serverRepository.existsById(1L)).thenReturn(true);
-    when(serverRepository.save(any(Server.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(serverRepository.save(any(Server.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
 
     InetAddress inetAddress = mock(InetAddress.class);
     when(inetAddress.isReachable(5000)).thenReturn(true);
@@ -184,7 +187,8 @@ class ServerMonitoringServiceImplDeterministicTest {
 
     when(serverRepository.findAll()).thenReturn(List.of(server));
     when(serverRepository.existsById(1L)).thenReturn(true);
-    when(serverRepository.save(any(Server.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(serverRepository.save(any(Server.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
     when(sshKeyStorageService.downloadPrivateKey("ssh-keys/server-10/id_ed25519"))
         .thenReturn("private-key".getBytes(StandardCharsets.UTF_8));
 
@@ -226,7 +230,8 @@ class ServerMonitoringServiceImplDeterministicTest {
 
     when(serverRepository.findAll()).thenReturn(List.of(server));
     when(serverRepository.existsById(1L)).thenReturn(true);
-    when(serverRepository.save(any(Server.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(serverRepository.save(any(Server.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
 
     InetAddress inetAddress = mock(InetAddress.class);
     when(inetAddress.isReachable(5000)).thenReturn(false);
@@ -258,7 +263,8 @@ class ServerMonitoringServiceImplDeterministicTest {
 
     when(serverRepository.findAll()).thenReturn(List.of(server));
     when(serverRepository.existsById(1L)).thenReturn(true);
-    when(serverRepository.save(any(Server.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(serverRepository.save(any(Server.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
 
     InetAddress inetAddress = mock(InetAddress.class);
     when(inetAddress.isReachable(5000)).thenReturn(true);
@@ -285,7 +291,7 @@ class ServerMonitoringServiceImplDeterministicTest {
   }
 
   @Test
-  @DisplayName("Given key auth without private key object key When update Then persist fallback values")
+  @DisplayName("Key auth without private key stores fallback values")
   void givenKeyAuthWithoutObjectKeyWhenUpdateThenPersistFallbackValues() throws Exception {
     Server server = server("10.0.0.11");
     server.setSshAuthType(SshAuthType.KEY);
@@ -295,7 +301,8 @@ class ServerMonitoringServiceImplDeterministicTest {
 
     when(serverRepository.findAll()).thenReturn(List.of(server));
     when(serverRepository.existsById(1L)).thenReturn(true);
-    when(serverRepository.save(any(Server.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(serverRepository.save(any(Server.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
 
     InetAddress inetAddress = mock(InetAddress.class);
     when(inetAddress.isReachable(5000)).thenReturn(true);
@@ -328,7 +335,8 @@ class ServerMonitoringServiceImplDeterministicTest {
 
     when(serverRepository.findAll()).thenReturn(List.of(server));
     when(serverRepository.existsById(1L)).thenReturn(true);
-    when(serverRepository.save(any(Server.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(serverRepository.save(any(Server.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
 
     InetAddress inetAddress = mock(InetAddress.class);
     when(inetAddress.isReachable(5000)).thenReturn(true);

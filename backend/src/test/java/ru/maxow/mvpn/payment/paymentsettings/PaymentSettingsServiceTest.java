@@ -44,7 +44,8 @@ class PaymentSettingsServiceTest {
       dto.setId(1L);
       dto.setBillingMonth("2026-09");
 
-      when(paymentSettingsRepository.findByBillingMonth("2026-09")).thenReturn(Optional.of(entity));
+      when(paymentSettingsRepository.findByBillingMonth("2026-09"))
+          .thenReturn(Optional.of(entity));
       when(paymentSettingsMapper.toDto(entity)).thenReturn(dto);
 
       PaymentSettingsResponseDto result = paymentSettingsService.getPaymentSettings("2026-09");
@@ -143,7 +144,8 @@ class PaymentSettingsServiceTest {
       when(paymentSettingsRepository.save(existing)).thenReturn(saved);
       when(paymentSettingsMapper.toDto(saved)).thenReturn(response);
 
-      PaymentSettingsResponseDto result = paymentSettingsService.updatePaymentSettings(5L, request);
+      PaymentSettingsResponseDto result = paymentSettingsService.updatePaymentSettings(
+          5L, request);
 
       assertThat(result).isNotNull();
       assertThat(result.getId()).isEqualTo(5L);

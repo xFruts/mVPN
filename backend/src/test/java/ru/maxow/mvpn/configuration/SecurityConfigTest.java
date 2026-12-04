@@ -14,6 +14,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -35,7 +36,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = SecurityConfigTestController.class)
 @AutoConfigureMockMvc(addFilters = true)
-@Import({SecurityConfig.class, SecurityConfigTest.SecurityTestBeans.class, SecurityConfigTestController.class})
+@Import({
+    SecurityConfig.class,
+    SecurityConfigTest.SecurityTestBeans.class,
+    SecurityConfigTestController.class
+})
 @TestPropertySource(properties = {
     "spring.security.oauth2.client.provider.keycloak.issuer-uri=http://localhost:8081/realms/test",
     "app.keycloak.client-id=mVPN",
@@ -162,7 +167,7 @@ class SecurityConfigTest {
           .userInfoUri("http://localhost:8081/realms/test/protocol/openid-connect/userinfo")
           .userNameAttributeName("preferred_username")
           .redirectUri("{baseUrl}/login/oauth2/code/{registrationId}")
-          .authorizationGrantType(org.springframework.security.oauth2.core.AuthorizationGrantType.AUTHORIZATION_CODE)
+          .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
           .scope("openid")
           .build();
       return new InMemoryClientRegistrationRepository(registration);

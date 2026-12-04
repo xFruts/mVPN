@@ -599,8 +599,15 @@
                         <configuration>
                             <sourceDirectories>
                                 <sourceDirectory>${project.build.sourceDirectory}</sourceDirectory>
+                                <sourceDirectory>${project.build.testSourceDirectory}</sourceDirectory>
                             </sourceDirectories>
                             <configLocation>google_checks.xml</configLocation>
+                            <suppressionsLocation>
+                                ${project.basedir}/checkstyle-suppressions.xml
+                            </suppressionsLocation>
+                            <suppressionsFileExpression>
+                                org.checkstyle.google.suppressionfilter.config
+                            </suppressionsFileExpression>
                             <consoleOutput>true</consoleOutput>
                             <failOnViolation>true</failOnViolation>
                         </configuration>

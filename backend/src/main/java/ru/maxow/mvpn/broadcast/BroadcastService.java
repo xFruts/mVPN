@@ -27,7 +27,8 @@ public class BroadcastService {
 
   public void sendBroadcast(BroadcastRequestDto broadcastRequestDto) {
     String key = UUID.randomUUID().toString();
-    log.info("Attempting to send broadcast request to topic: {}, key: {}", broadcastTopicName, key);
+    log.info("Attempting to send broadcast request to topic: {}, key: {}",
+        broadcastTopicName, key);
     CompletableFuture<SendResult<String, BroadcastRequestDto>> future =
         kafkaTemplate.send(broadcastTopicName, key, broadcastRequestDto);
 

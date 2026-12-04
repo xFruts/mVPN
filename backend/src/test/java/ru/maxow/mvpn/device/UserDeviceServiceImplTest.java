@@ -79,7 +79,7 @@ class UserDeviceServiceImplTest {
   }
 
   @Test
-  @DisplayName("Given existing device When recordDeviceAccess Then update and return isNewDevice=false")
+  @DisplayName("Existing device is updated without becoming new")
   void givenExistingDeviceWhenRecordAccessThenUpdateExisting() {
     User user = new User();
     user.setId(42L);
@@ -106,7 +106,7 @@ class UserDeviceServiceImplTest {
   }
 
   @Test
-  @DisplayName("Given same IP with client switched When recordDeviceAccess Then match existing device")
+  @DisplayName("Same IP and device with a new client matches existing device")
   void givenClientSwitchOnSameIpWhenRecordAccessThenMatchExistingAndNotNew() {
     User user = new User();
     user.setId(42L);
@@ -140,7 +140,7 @@ class UserDeviceServiceImplTest {
   }
 
   @Test
-  @DisplayName("Given mobile to WiFi network switch When recordDeviceAccess Then update ISP without alert")
+  @DisplayName("Mobile-to-WiFi switch updates ISP without a new-device alert")
   void givenNetworkSwitchFromMobileToWifiWhenRecordAccessThenUpdateIspAndNotNew() {
     User user = new User();
     user.setId(42L);
@@ -222,7 +222,7 @@ class UserDeviceServiceImplTest {
   }
 
   @Test
-  @DisplayName("Given browser preview link access When recordDeviceAccess Then isNewDevice is false")
+  @DisplayName("Browser preview link does not create a new device")
   void givenBrowserPreviewAccessWhenRecordAccessThenIsNewDeviceIsFalse() {
     User user = new User();
     user.setId(42L);

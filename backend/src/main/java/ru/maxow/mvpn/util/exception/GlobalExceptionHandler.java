@@ -165,7 +165,8 @@ public class GlobalExceptionHandler {
 
   @ResponseStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
   @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
-  public ErrorResponse handleHttpMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex, WebRequest request) {
+  public ErrorResponse handleHttpMediaTypeNotSupported(
+      HttpMediaTypeNotSupportedException ex, WebRequest request) {
     log.warn("Media type not supported: path={}, actual={}, supported={}",
              extractPath(request), ex.getContentType(), ex.getSupportedMediaTypes());
 

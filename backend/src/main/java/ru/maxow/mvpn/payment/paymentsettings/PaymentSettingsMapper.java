@@ -21,7 +21,10 @@ public interface PaymentSettingsMapper {
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "createdBy", ignore = true)
   @Mapping(target = "createdAt", ignore = true)
-  void updateEntityFromDto(CreateUpdatePaymentSettingsDto dto, @MappingTarget PaymentSettings entity);
+  void updateEntityFromDto(
+      CreateUpdatePaymentSettingsDto dto,
+      @MappingTarget PaymentSettings entity
+  );
 
   default OffsetDateTime toOffsetDateTime(Instant instant) {
     return instant == null ? null : OffsetDateTime.ofInstant(instant, java.time.ZoneOffset.UTC);

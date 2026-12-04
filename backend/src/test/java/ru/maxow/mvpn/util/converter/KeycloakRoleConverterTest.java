@@ -69,7 +69,8 @@ class KeycloakRoleConverterTest {
   @DisplayName("Maps only string roles and ignores invalid role entries")
   void mapsOnlyValidStringRoles() {
     Jwt jwt = jwtWithClaims(Map.of(
-        "resource_access", Map.of(CLIENT_ID, Map.of("roles", List.of("VPN_ADMIN", 123, true, "SUPPORT")))
+        "resource_access", Map.of(CLIENT_ID,
+            Map.of("roles", List.of("VPN_ADMIN", 123, true, "SUPPORT")))
     ));
 
     Collection<GrantedAuthority> authorities = converter.convert(jwt);

@@ -34,7 +34,8 @@ public class PaymentSettingsServiceImpl implements  PaymentSettingsService {
   }
 
   @Override
-  public PaymentSettingsResponseDto updatePaymentSettings(Long id, CreateUpdatePaymentSettingsDto dto) {
+  public PaymentSettingsResponseDto updatePaymentSettings(
+      Long id, CreateUpdatePaymentSettingsDto dto) {
     PaymentSettings paymentSettings = paymentSettingsRepository.findById(id)
         .orElseThrow(() -> new NotFoundException("PaymentSettings", id));
 

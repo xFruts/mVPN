@@ -30,12 +30,14 @@ public class ServerController implements ServersApi {
   }
 
   @Override
-  public ServerResponseDto createServer(CreateUpdateServerRequestDto createUpdateServerRequestDto) {
+  public ServerResponseDto createServer(
+      CreateUpdateServerRequestDto createUpdateServerRequestDto) {
     return serverService.createServer(createUpdateServerRequestDto);
   }
 
   @Override
-  public ServerResponseDto updateServer(Long id, CreateUpdateServerRequestDto createUpdateServerRequestDto) {
+  public ServerResponseDto updateServer(
+      Long id, CreateUpdateServerRequestDto createUpdateServerRequestDto) {
     return serverService.updateServer(id, createUpdateServerRequestDto);
   }
 

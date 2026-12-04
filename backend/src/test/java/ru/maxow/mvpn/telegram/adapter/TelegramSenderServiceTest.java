@@ -46,7 +46,8 @@ class TelegramSenderServiceTest {
 
       when(absSender.execute(any(SendMessage.class))).thenReturn(mock(Message.class));
 
-      assertThatNoException().isThrownBy(() -> telegramSenderService.sendMessage(chatId, messageText));
+      assertThatNoException().isThrownBy(
+          () -> telegramSenderService.sendMessage(chatId, messageText));
 
       ArgumentCaptor<SendMessage> messageCaptor = ArgumentCaptor.forClass(SendMessage.class);
       verify(absSender).execute(messageCaptor.capture());
@@ -157,11 +158,13 @@ class TelegramSenderServiceTest {
     void shouldHandleTelegramApiExceptionGracefully() throws TelegramApiException {
       String chatId = "123456789";
       String messageText = "Test message";
-      TelegramApiException telegramException = new TelegramApiException("Bot was blocked by the user");
+      TelegramApiException telegramException =
+          new TelegramApiException("Bot was blocked by the user");
 
       doThrow(telegramException).when(absSender).execute(any(SendMessage.class));
 
-      assertThatNoException().isThrownBy(() -> telegramSenderService.sendMessage(chatId, messageText));
+      assertThatNoException().isThrownBy(
+          () -> telegramSenderService.sendMessage(chatId, messageText));
 
       verify(absSender).execute(any(SendMessage.class));
     }
@@ -175,7 +178,8 @@ class TelegramSenderServiceTest {
 
       doThrow(chatNotFoundException).when(absSender).execute(any(SendMessage.class));
 
-      assertThatNoException().isThrownBy(() -> telegramSenderService.sendMessage(invalidChatId, messageText));
+      assertThatNoException().isThrownBy(
+          () -> telegramSenderService.sendMessage(invalidChatId, messageText));
 
       verify(absSender).execute(any(SendMessage.class));
     }
@@ -189,7 +193,8 @@ class TelegramSenderServiceTest {
 
       doThrow(networkException).when(absSender).execute(any(SendMessage.class));
 
-      assertThatNoException().isThrownBy(() -> telegramSenderService.sendMessage(chatId, messageText));
+      assertThatNoException().isThrownBy(
+          () -> telegramSenderService.sendMessage(chatId, messageText));
 
       verify(absSender).execute(any(SendMessage.class));
     }

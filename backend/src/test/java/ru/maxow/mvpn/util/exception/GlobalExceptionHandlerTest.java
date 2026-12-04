@@ -35,12 +35,13 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  @DisplayName("Given NotFoundException When handle Then return NOT_FOUND with existing correlation id")
+  @DisplayName("NotFound response preserves correlation id")
   void givenNotFoundWhenHandleThenNotFoundResponse() {
     MDC.put("correlation-id", "cid-1");
     WebRequest request = webRequest("uri=/v1/users/1?debug=true");
 
-    ErrorResponse response = handler.handleNotFoundException(new NotFoundException("User", 1L), request);
+    ErrorResponse response = handler.handleNotFoundException(
+        new NotFoundException("User", 1L), request);
 
     assertThat(response.getErrorCode()).isEqualTo("NOT_FOUND");
     assertThat(response.getMessage()).isEqualTo("User with identifier [1] not found");
@@ -48,7 +49,7 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  @DisplayName("Given ResourceAlreadyExistsException When handle Then return RESOURCE_ALREADY_EXISTS")
+  @DisplayName("ResourceAlreadyExistsException maps to a conflict response")
   void givenResourceAlreadyExistsWhenHandleThenReturnConflictContract() {
     ErrorResponse response = handler.handleResourceAlreadyExistsException(
         new ResourceAlreadyExistsException("duplicate user"),
@@ -88,12 +89,14 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  @DisplayName("Given multipart and illegal argument exceptions When handle Then map to BAD_REQUEST and INVALID_FILE_UPLOAD")
+  @DisplayName("Multipart and illegal argument exceptions map to error codes")
   void givenBadRequestVariantsWhenHandleThenMapErrorCodes() {
     WebRequest request = webRequest("uri=/v1/upload");
 
-    ErrorResponse illegalArgument = handler.handleBadRequestException(new IllegalArgumentException("bad"), request);
-    ErrorResponse multipart = handler.handleBadRequestException(new MultipartException("invalid file"), request);
+    ErrorResponse illegalArgument = handler.handleBadRequestException(
+        new IllegalArgumentException("bad"), request);
+    ErrorResponse multipart = handler.handleBadRequestException(
+        new MultipartException("invalid file"), request);
 
     assertThat(illegalArgument.getErrorCode()).isEqualTo("BAD_REQUEST");
     assertThat(illegalArgument.getMessage()).isEqualTo("Invalid request parameters");
@@ -101,7 +104,7 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  @DisplayName("Given validation errors with duplicate field When handle Then merge messages in fieldErrors")
+  @DisplayName("Validation errors for a field are merged")
   void givenValidationErrorsWhenHandleThenMergeDuplicateFieldMessages() {
     MethodArgumentNotValidException ex = mock(MethodArgumentNotValidException.class);
     BindingResult bindingResult = mock(BindingResult.class);
@@ -112,16 +115,18 @@ class GlobalExceptionHandlerTest {
         new FieldError("request", "email", "must be well-formed")
     ));
 
-    ValidationErrorResponse response = handler.handleValidation(ex, webRequest("uri=/v1/users"));
+    ValidationErrorResponse response = handler.handleValidation(
+        ex, webRequest("uri=/v1/users"));
 
     assertThat(response.getErrorCode()).isEqualTo("VALIDATION_FAILED");
-    assertThat(response.getFieldErrors().get("name")).isEqualTo("must not be blank; size must be between 3 and 64");
+    assertThat(response.getFieldErrors().get("name"))
+        .isEqualTo("must not be blank; size must be between 3 and 64");
     assertThat(response.getFieldErrors().get("email")).isEqualTo("must be well-formed");
     assertThat(response.getCorrelationId()).isNotBlank();
   }
 
   @Test
-  @DisplayName("Given XUI unavailable exception When handle Then return SERVICE_UNAVAILABLE contract")
+  @DisplayName("XUI unavailable maps to SERVICE_UNAVAILABLE")
   void givenXuiUnavailableWhenHandleThenReturn503Contract() {
     ErrorResponse response = handler.handleXuiUnavailableException(
         new XuiUnavailableException("xui down"),
@@ -134,7 +139,7 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  @DisplayName("Given unexpected exception When handle Then return INTERNAL_ERROR with correlation id")
+  @DisplayName("Unexpected exceptions return INTERNAL_ERROR with correlation id")
   void givenUnexpectedWhenHandleThenReturnInternalError() {
     ErrorResponse response = handler.handleGlobalException(
         new RuntimeException("boom"),
@@ -159,7 +164,7 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  @DisplayName("Given HttpMediaTypeNotSupportedException When handle Then return MEDIA_TYPE_NOT_SUPPORTED with existing correlation id")
+  @DisplayName("Unsupported media type response preserves correlation id")
   void givenMediaTypeNotSupportedWhenHandleThenUnsupportedMediaTypeResponse() {
     MDC.put("correlation-id", "cid-1");
     WebRequest request = webRequest("uri=/v1/servers/ssh-keys");
