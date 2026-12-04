@@ -81,12 +81,13 @@ class XuiClientApiClientContractTest {
         .andRespond(withSuccess("{\"success\":true,\"msg\":\"Client added\"}",
             MediaType.APPLICATION_JSON));
 
-    clientApiClient.addClient(restClient, "session=valid-cookie", clientDto, List.of(1, 2), server);
+    clientApiClient.addClient(
+        restClient, "session=valid-cookie", clientDto, List.of(1, 2), server);
     mockServer.verify();
   }
 
   @Test
-  @DisplayName("updateClient: отправляет плоский JSON клиента напрямую в корне запроса без обёртки")
+  @DisplayName("updateClient sends the flat client JSON in the request body")
   void shouldSerializeFlatClientDtoForUpdateClient() {
     XuiClientDto clientDto = new XuiClientDto(
         "uuid-123",

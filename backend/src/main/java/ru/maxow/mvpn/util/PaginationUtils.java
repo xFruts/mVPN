@@ -25,7 +25,8 @@ public final class PaginationUtils {
     return parseSorting(sort, null, Sort.unsorted());
   }
 
-  public static Sort parseSorting(List<String> sort, Set<String> allowedProperties, Sort defaultSort) {
+  public static Sort parseSorting(
+      List<String> sort, Set<String> allowedProperties, Sort defaultSort) {
     if (sort == null || sort.isEmpty()) {
       return defaultSort;
     }
@@ -61,7 +62,8 @@ public final class PaginationUtils {
         .reduce(Sort.unsorted(), Sort::and);
   }
 
-  private static Sort createSort(Sort.Direction direction, String field, Set<String> allowedProperties) {
+  private static Sort createSort(
+      Sort.Direction direction, String field, Set<String> allowedProperties) {
     if (allowedProperties != null && !allowedProperties.contains(field)) {
       throw new BadRequestException("Unsupported sort property: " + field);
     }

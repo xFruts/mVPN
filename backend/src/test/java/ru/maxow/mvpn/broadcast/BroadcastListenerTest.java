@@ -66,7 +66,7 @@ class BroadcastListenerTest {
     listener.handleBroadcast(dto);
 
     verify(userService, never()).findAll();
-    verify(senderService, never()).sendMessage(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+    verify(senderService, never()).sendMessage(anyString(), anyString());
   }
 
   @Test
@@ -106,7 +106,7 @@ class BroadcastListenerTest {
   }
 
   @Test
-  @DisplayName("Given CUSTOM_LIST with ids When handleBroadcast Then query only selected telegram ids")
+  @DisplayName("Custom audience sends to selected Telegram IDs")
   void givenCustomListWhenHandleBroadcastThenQueryByTelegramIds() {
     BroadcastRequestDto dto = new BroadcastRequestDto();
     dto.setMessage("Custom");
@@ -125,7 +125,7 @@ class BroadcastListenerTest {
   }
 
   @Test
-  @DisplayName("Given CUSTOM_LIST without ids When handleBroadcast Then do not query users and do not send")
+  @DisplayName("Empty custom audience does not query users or send")
   void givenEmptyCustomListWhenHandleBroadcastThenNoSend() {
     BroadcastRequestDto dto = new BroadcastRequestDto();
     dto.setMessage("Custom");
@@ -139,7 +139,7 @@ class BroadcastListenerTest {
   }
 
   @Test
-  @DisplayName("Given send failure for one user When handleBroadcast Then continue for remaining users")
+  @DisplayName("Sending continues after a user's delivery fails")
   void givenSingleSendFailureWhenHandleBroadcastThenContinueSending() {
     BroadcastRequestDto dto = new BroadcastRequestDto();
     dto.setMessage("Maintenance");

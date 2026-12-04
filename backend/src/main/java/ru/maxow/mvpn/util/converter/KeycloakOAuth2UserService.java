@@ -33,7 +33,8 @@ public class KeycloakOAuth2UserService extends OidcUserService {
     Set<GrantedAuthority> authorities = new LinkedHashSet<>(oidcUser.getAuthorities());
     authorities.addAll(extractCLientRoles(oidcUser));
 
-    log.debug("User {} successfully authenticated with authorities: {}", oidcUser.getName(), authorities);
+    log.debug("User {} successfully authenticated with authorities: {}",
+        oidcUser.getName(), authorities);
 
     return new DefaultOidcUser(authorities, oidcUser.getIdToken(), oidcUser.getUserInfo());
   }

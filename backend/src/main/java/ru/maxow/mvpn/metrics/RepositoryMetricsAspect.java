@@ -31,7 +31,8 @@ public class RepositoryMetricsAspect {
     Method method = signature.getMethod();
     String repositoryName = resolveRepositoryName(joinPoint, signature);
     String methodName = method.getName();
-    String operationType = operationTypeCache.computeIfAbsent(methodName, this::determineOperationType);
+    String operationType = operationTypeCache.computeIfAbsent(
+        methodName, this::determineOperationType);
 
     Timer.Sample sample = Timer.start(meterRegistry);
     String outcome = "success";

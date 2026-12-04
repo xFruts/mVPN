@@ -71,7 +71,8 @@ class ServerServiceTest {
           1
       );
 
-      when(serverRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
+      when(serverRepository.findAll(any(Specification.class), any(Pageable.class)))
+          .thenReturn(page);
       when(serverMapper.toListDto(testServer)).thenReturn(listDto);
 
       PageListServerDto result = serverService.getServers(0, 10, null, null, null);
@@ -93,7 +94,8 @@ class ServerServiceTest {
     @Test
     @DisplayName("Должен применить sort-параметры с desc и asc")
     void shouldApplySortFromRequest() {
-      when(serverRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(Page.empty());
+      when(serverRepository.findAll(any(Specification.class), any(Pageable.class)))
+          .thenReturn(Page.empty());
 
       serverService.getServers(0, 20, List.of("name,desc", "location,asc"), null, null);
 
@@ -431,7 +433,7 @@ class ServerServiceTest {
     }
 
     @Test
-    @DisplayName("Должен выбросить NotFoundException при обновлении статуса несуществующего сервера")
+    @DisplayName("Updating a missing server status throws NotFoundException")
     void shouldThrowNotFoundWhenUpdateStatusForNonExistentServer() {
       when(serverRepository.findById(999L)).thenReturn(Optional.empty());
 

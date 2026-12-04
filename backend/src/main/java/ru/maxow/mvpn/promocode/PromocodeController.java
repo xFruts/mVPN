@@ -22,7 +22,8 @@ public class PromocodeController implements PromocodesApi {
   PromocodeService promocodeService;
 
   @Override
-  public PromocodeResponseDto createPromocode(CreatePromocodeRequestDto createPromocodeRequestDto) {
+  public PromocodeResponseDto createPromocode(
+      CreatePromocodeRequestDto createPromocodeRequestDto) {
     return promocodeService.createPromocode(createPromocodeRequestDto);
   }
 
@@ -32,7 +33,8 @@ public class PromocodeController implements PromocodesApi {
   }
 
   @Override
-  public PageListPromocodeDto getPromocodes(Integer page, Integer size, List<String> sort, String status, String search) {
+  public PageListPromocodeDto getPromocodes(
+      Integer page, Integer size, List<String> sort, String status, String search) {
     return promocodeService.getPromocodes(page, size, sort, status, search);
   }
 

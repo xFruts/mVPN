@@ -26,7 +26,8 @@ public final class AttributeEncryptor implements AttributeConverter<String, Stri
   public AttributeEncryptor(@Value("${encryption.key}") String keyString) {
     byte[] keyBytes = keyString.getBytes(StandardCharsets.UTF_8);
     if (keyBytes.length != 16 && keyBytes.length != 24 && keyBytes.length != 32) {
-      throw new IllegalArgumentException("Key must be 16, 24 or 32 bytes, got: " + keyBytes.length);
+      throw new IllegalArgumentException(
+          "Key must be 16, 24 or 32 bytes, got: " + keyBytes.length);
     }
     this.key = new SecretKeySpec(keyBytes, "AES");
     this.secureRandom = new SecureRandom();
