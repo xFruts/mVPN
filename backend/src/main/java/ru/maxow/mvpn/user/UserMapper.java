@@ -6,7 +6,6 @@ import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
-import org.mapstruct.Named;
 import ru.maxow.mvpn.model.CreateUserRequestDto;
 import ru.maxow.mvpn.model.ListUserDto;
 import ru.maxow.mvpn.model.ShortListUserDto;
@@ -31,9 +30,11 @@ public abstract class UserMapper {
   @Mapping(target = "subscriptions", ignore = true)
   @Mapping(target = "xuiId", ignore = true)
   @Mapping(target = "xuiSubscription", ignore = true)
+  @Mapping(target = "telegramLanguageCode", ignore = true)
   @Mapping(target = "deleted", ignore = true)
   public abstract User toUser(CreateUserRequestDto userRequestDto);
 
+  @Mapping(target = "telegramLinked", expression = "java(user.getUserTelegramId() != null)")
   public abstract ShortListUserDto toShortListUserDto(User user);
 
   @Mapping(target = "subscriptionStatus", ignore = true)

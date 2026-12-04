@@ -46,9 +46,14 @@ public class TelegramSenderService {
    * @param replyMarkup разметка инлайн-клавиатуры
    */
   public void sendMessage(String chatId, String text, ReplyKeyboard replyMarkup) {
+    trySendMessage(chatId, text, replyMarkup);
+  }
+
+  /** Возвращает результат доставки, чтобы администратор мог повторить отправку. */
+  public boolean trySendMessage(String chatId, String text, ReplyKeyboard replyMarkup) {
     if (absSender == null) {
       log.debug("AbsSender не сконфигурирован, пропуск отправки в {}", maskChatId(chatId));
-      return;
+      return false;
     }
     SendMessage.SendMessageBuilder builder = SendMessage.builder()
         .chatId(chatId)
@@ -59,6 +64,7 @@ public class TelegramSenderService {
     }
     try {
       absSender.execute(builder.build());
+      return true;
     } catch (TelegramApiException e) {
       if (e.getMessage() != null && e.getMessage().contains("can't parse entities")) {
         try {
@@ -68,13 +74,16 @@ public class TelegramSenderService {
               .replyMarkup(replyMarkup)
               .build();
           absSender.execute(plain);
-          return;
-        } catch (Exception ignored) {
-          // ignore
+          return true;
+        } catch (TelegramApiException fallbackException) {
+          log.error("Plain text fallback failed for {}: {}",
+              maskChatId(chatId), fallbackException.getMessage());
+          return false;
         }
       }
       log.error("Error while sending Telegram message to {}: {}",
           maskChatId(chatId), e.getMessage());
+      return false;
     }
   }
 

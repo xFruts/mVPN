@@ -78,7 +78,7 @@ class PaymentVerificationServiceTest {
       response.setStatus(VerificationStatus.PENDING);
 
       when(mapper.toEntity(request)).thenReturn(verification);
-      when(userRepository.findById(12L)).thenReturn(Optional.of(existingUser));
+      when(userRepository.findByIdForUpdate(12L)).thenReturn(Optional.of(existingUser));
       when(repository.save(verification)).thenReturn(verification);
       when(mapper.toDto(verification)).thenReturn(response);
 
@@ -88,7 +88,7 @@ class PaymentVerificationServiceTest {
       assertThat(result.getStatus()).isEqualTo(VerificationStatus.PENDING);
 
       verify(mapper).toEntity(request);
-      verify(userRepository).findById(12L);
+      verify(userRepository).findByIdForUpdate(12L);
       verify(repository).save(verification);
       verify(mapper).toDto(verification);
 
@@ -107,7 +107,7 @@ class PaymentVerificationServiceTest {
       request.setPaidAmount(java.math.BigDecimal.valueOf(500.00));
 
       when(mapper.toEntity(request)).thenReturn(verification);
-      when(userRepository.findById(404L)).thenReturn(Optional.empty());
+      when(userRepository.findByIdForUpdate(404L)).thenReturn(Optional.empty());
 
       assertThatThrownBy(() -> paymentVerificationService.create(request))
           .isInstanceOf(NotFoundException.class)
@@ -117,9 +117,33 @@ class PaymentVerificationServiceTest {
             assertThat(ex.getIdentifier()).isEqualTo("404");
           });
 
-      verify(userRepository).findById(404L);
+      verify(userRepository).findByIdForUpdate(404L);
       verify(repository, never()).save(any());
       verify(mapper, never()).toDto(any());
+    }
+
+    @Test
+    @DisplayName("Не должен создавать вторую активную заявку на тот же период")
+    void shouldRejectDuplicateActiveVerificationOnCreate() {
+      CreateUpdatePaymentVerificationDto request = new CreateUpdatePaymentVerificationDto();
+      request.setPaidUntilDate(LocalDate.parse("2026-09-15"));
+      request.setUserId(12L);
+      request.setPayerFullName("Ivan Ivanov");
+      request.setPaidAmount(java.math.BigDecimal.valueOf(500.00));
+
+      User existingUser = new User();
+      existingUser.setId(12L);
+      when(userRepository.findByIdForUpdate(12L)).thenReturn(Optional.of(existingUser));
+      when(repository.existsByUser_IdAndPaidUntilDateAndStatusIn(
+          12L,
+          "2026-09-15",
+          List.of(VerificationStatus.PENDING, VerificationStatus.APPROVED)
+      )).thenReturn(true);
+
+      assertThatThrownBy(() -> paymentVerificationService.create(request))
+          .isInstanceOf(BadRequestException.class);
+
+      verify(repository, never()).save(any());
     }
   }
 
@@ -277,7 +301,8 @@ class PaymentVerificationServiceTest {
       when(repository.sumPaidAmountByStatus(VerificationStatus.PENDING))
           .thenReturn(java.math.BigDecimal.valueOf(12500.75));
 
-      PaymentVerificationStatsDto result = paymentVerificationService.getPaymentVerificationStats();
+      PaymentVerificationStatsDto result =
+          paymentVerificationService.getPaymentVerificationStats();
 
       assertThat(result).isNotNull();
       assertThat(result.getPendingCount()).isEqualTo(5L);
@@ -300,7 +325,7 @@ class PaymentVerificationServiceTest {
       response.setStatus(VerificationStatus.APPROVED);
       response.setAdminComment("ok");
 
-      when(repository.findById(1L)).thenReturn(Optional.of(verification));
+      when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(verification));
       when(repository.save(verification)).thenReturn(verification);
       when(mapper.toDto(verification)).thenReturn(response);
 
@@ -313,9 +338,10 @@ class PaymentVerificationServiceTest {
 
       assertThat(verification.getStatus()).isEqualTo(VerificationStatus.APPROVED);
       assertThat(verification.getAdminComment()).isEqualTo("ok");
-      assertThat(verification.getVerifiedAt()).isBetween(before.minusSeconds(1), after.plusSeconds(1));
+      assertThat(verification.getVerifiedAt())
+          .isBetween(before.minusSeconds(1), after.plusSeconds(1));
 
-      verify(repository).findById(1L);
+      verify(repository).findByIdForUpdate(1L);
       verify(repository).save(verification);
       verify(mapper).toDto(verification);
     }
@@ -325,7 +351,7 @@ class PaymentVerificationServiceTest {
     void shouldNotOverrideAdminCommentWhenBlank() {
       verification.setAdminComment("old-comment");
 
-      when(repository.findById(1L)).thenReturn(Optional.of(verification));
+      when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(verification));
       when(repository.save(verification)).thenReturn(verification);
       when(mapper.toDto(verification)).thenReturn(new PaymentVerificationResponseDto());
 
@@ -342,7 +368,7 @@ class PaymentVerificationServiceTest {
     void shouldNotOverrideAdminCommentWhenNull() {
       verification.setAdminComment("keep-comment");
 
-      when(repository.findById(1L)).thenReturn(Optional.of(verification));
+      when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(verification));
       when(repository.save(verification)).thenReturn(verification);
       when(mapper.toDto(verification)).thenReturn(new PaymentVerificationResponseDto());
 
@@ -357,7 +383,7 @@ class PaymentVerificationServiceTest {
     @Test
     @DisplayName("Должен бросить NotFoundException при approve отсутствующей заявки")
     void shouldThrowNotFoundWhenApproveMissing() {
-      when(repository.findById(404L)).thenReturn(Optional.empty());
+      when(repository.findByIdForUpdate(404L)).thenReturn(Optional.empty());
 
       assertThatThrownBy(() -> paymentVerificationService.approve(404L, "ok"))
           .isInstanceOf(NotFoundException.class)
@@ -367,7 +393,20 @@ class PaymentVerificationServiceTest {
             assertThat(ex.getIdentifier()).isEqualTo("404");
           });
 
-      verify(repository).findById(404L);
+      verify(repository).findByIdForUpdate(404L);
+      verify(repository, never()).save(any());
+      verify(mapper, never()).toDto(any());
+    }
+
+    @Test
+    @DisplayName("Не должен повторно одобрять уже отклонённую заявку")
+    void shouldNotApproveRejectedVerification() {
+      verification.setStatus(VerificationStatus.REJECTED);
+      when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(verification));
+
+      assertThatThrownBy(() -> paymentVerificationService.approve(1L, "approved again"))
+          .isInstanceOf(BadRequestException.class);
+
       verify(repository, never()).save(any());
       verify(mapper, never()).toDto(any());
     }
@@ -385,7 +424,7 @@ class PaymentVerificationServiceTest {
       response.setStatus(VerificationStatus.REJECTED);
       response.setAdminComment("invalid receipt");
 
-      when(repository.findById(1L)).thenReturn(Optional.of(verification));
+      when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(verification));
       when(repository.save(verification)).thenReturn(verification);
       when(mapper.toDto(verification)).thenReturn(response);
 
@@ -395,7 +434,7 @@ class PaymentVerificationServiceTest {
       assertThat(verification.getAdminComment()).isEqualTo("invalid receipt");
       assertThat(verification.getVerifiedAt()).isNotNull();
 
-      verify(repository).findById(1L);
+      verify(repository).findByIdForUpdate(1L);
       verify(repository).save(verification);
       verify(mapper).toDto(verification);
     }
@@ -405,7 +444,7 @@ class PaymentVerificationServiceTest {
     void shouldNotOverrideAdminCommentWhenRejectReasonBlank() {
       verification.setAdminComment("keep-comment");
 
-      when(repository.findById(1L)).thenReturn(Optional.of(verification));
+      when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(verification));
       when(repository.save(verification)).thenReturn(verification);
       when(mapper.toDto(verification)).thenReturn(new PaymentVerificationResponseDto());
 
@@ -422,7 +461,7 @@ class PaymentVerificationServiceTest {
     void shouldNotOverrideAdminCommentWhenRejectReasonNull() {
       verification.setAdminComment("keep-comment");
 
-      when(repository.findById(1L)).thenReturn(Optional.of(verification));
+      when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(verification));
       when(repository.save(verification)).thenReturn(verification);
       when(mapper.toDto(verification)).thenReturn(new PaymentVerificationResponseDto());
 
@@ -437,7 +476,7 @@ class PaymentVerificationServiceTest {
     @Test
     @DisplayName("Должен бросить NotFoundException при reject отсутствующей заявки")
     void shouldThrowNotFoundWhenRejectMissing() {
-      when(repository.findById(405L)).thenReturn(Optional.empty());
+      when(repository.findByIdForUpdate(405L)).thenReturn(Optional.empty());
 
       assertThatThrownBy(() -> paymentVerificationService.reject(405L, "no payment"))
           .isInstanceOf(NotFoundException.class)
@@ -447,7 +486,20 @@ class PaymentVerificationServiceTest {
             assertThat(ex.getIdentifier()).isEqualTo("405");
           });
 
-      verify(repository).findById(405L);
+      verify(repository).findByIdForUpdate(405L);
+      verify(repository, never()).save(any());
+      verify(mapper, never()).toDto(any());
+    }
+
+    @Test
+    @DisplayName("Не должен повторно отклонять уже одобренную заявку")
+    void shouldNotRejectApprovedVerification() {
+      verification.setStatus(VerificationStatus.APPROVED);
+      when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(verification));
+
+      assertThatThrownBy(() -> paymentVerificationService.reject(1L, "rejected again"))
+          .isInstanceOf(BadRequestException.class);
+
       verify(repository, never()).save(any());
       verify(mapper, never()).toDto(any());
     }

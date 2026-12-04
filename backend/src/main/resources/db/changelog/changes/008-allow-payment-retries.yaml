@@ -1,0 +1,67 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-allow-payment-retries-h2
+      author: xFruts
+      dbms: h2
+      preConditions:
+        - onFail: "MARK_RAN"
+        - uniqueConstraintExists:
+            tableName: payment_verifications
+            constraintName: uk_paid_until_user
+      changes:
+        - dropUniqueConstraint:
+            tableName: payment_verifications
+            constraintName: uk_paid_until_user
+      rollback:
+        - addUniqueConstraint:
+            tableName: payment_verifications
+            columnNames: paid_until_date, user_id
+            constraintName: uk_paid_until_user
+  - changeSet:
+      id: 008-allow-payment-retries-postgresql
+      author: xFruts
+      dbms: postgresql
+      changes:
+        - sql:
+            splitStatements: false
+            sql: |-
+              DO $$
+              DECLARE
+                  unique_name TEXT;
+              BEGIN
+                  SELECT tc.constraint_name INTO unique_name
+                  FROM information_schema.table_constraints tc
+                  WHERE tc.table_schema = 'public'
+                    AND tc.table_name = 'payment_verifications'
+                    AND tc.constraint_type = 'UNIQUE'
+                    AND (
+                        SELECT COUNT(*)
+                        FROM information_schema.key_column_usage kcu
+                        WHERE kcu.constraint_schema = tc.constraint_schema
+                          AND kcu.constraint_name = tc.constraint_name
+                          AND kcu.table_name = tc.table_name
+                          AND kcu.column_name IN ('paid_until_date', 'user_id')
+                    ) = 2
+                    AND (
+                        SELECT COUNT(*)
+                        FROM information_schema.key_column_usage kcu
+                        WHERE kcu.constraint_schema = tc.constraint_schema
+                          AND kcu.constraint_name = tc.constraint_name
+                          AND kcu.table_name = tc.table_name
+                          AND kcu.column_name NOT IN ('paid_until_date', 'user_id')
+                    ) = 0
+                  LIMIT 1;
+
+                  IF unique_name IS NOT NULL THEN
+                      EXECUTE format(
+                          'ALTER TABLE public.payment_verifications DROP CONSTRAINT %I',
+                          unique_name
+                      );
+                  END IF;
+              END
+              $$;
+      rollback:
+        - addUniqueConstraint:
+            tableName: payment_verifications
+            columnNames: paid_until_date, user_id
+            constraintName: uk_paid_until_user

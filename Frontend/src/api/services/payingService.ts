@@ -1,14 +1,20 @@
 import type { GetPayingData, PageResponse } from "@/types/general.ts";
 import apiClient from "@/api";
-import type { PayingsPost, PayingsSettingsGet, PayingsSettingsPost, PayingStats } from "@/types/paying.ts";
+import type {
+    PayingsGet,
+    PayingsPost,
+    PayingsSettingsGet,
+    PayingsSettingsPost,
+    PayingStats,
+} from "@/types/paying.ts";
 
 const url = "/payment"
 const Verif = "-verifications"
 const Sett = "-settings"
 
-export const PayingService = {
-    async getPayings(getData: GetPayingData) {
-        const response = await apiClient.get<PageResponse<GetPayingData>>(
+export const PaymentService = {
+    async getPaymentVerifications(getData: GetPayingData) {
+        const response = await apiClient.get<PageResponse<PayingsGet>>(
             url + Verif,
             {
                 params: getData,
@@ -17,20 +23,20 @@ export const PayingService = {
         return response.data;
     },
 
-    async createPaying(data: PayingsPost) {
+    async createPaymentVerification(data: PayingsPost) {
         await apiClient.post(url + Verif, data);
     },
 
-    async statsPaying() {
+    async getPaymentVerificationStats() {
         const response = await apiClient.get<PayingStats>(url + Verif + "/stats", {})
         return response.data;
     },
 
-    async approvePaying(id: number) {
+    async approvePaymentVerification(id: number) {
         await apiClient.post(url + Verif + `/${id}/approve`, {});
     },
 
-    async rejectPaying(id: number) {
+    async rejectPaymentVerification(id: number) {
         await apiClient.post(url + Verif + `/${id}/reject`, {});
     },
 

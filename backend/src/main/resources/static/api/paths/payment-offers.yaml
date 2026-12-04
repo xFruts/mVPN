@@ -1,0 +1,25 @@
+post:
+  operationId: createPaymentOffers
+  summary: Создать и отправить предложения об оплате выбранным пользователям
+  tags: [Payment Offers]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/payment-offers/CreatePaymentOfferRequestDto.yaml'
+  responses:
+    '201':
+      description: Количество сохранённых предложений и отправленных сообщений
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/payment-offers/PaymentOfferCreationResponseDto.yaml'
+    '400':
+      $ref: '../components/responses/error/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/error/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/error/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/error/NotFound.yaml'

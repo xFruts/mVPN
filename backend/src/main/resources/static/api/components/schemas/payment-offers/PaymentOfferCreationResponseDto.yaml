@@ -1,0 +1,17 @@
+type: object
+required:
+  - offersCreated
+  - messagesSent
+  - failedUserIds
+properties:
+  offersCreated:
+    type: integer
+    minimum: 0
+  messagesSent:
+    type: integer
+    minimum: 0
+  failedUserIds:
+    type: array
+    items:
+      type: integer
+      format: int64

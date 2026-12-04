@@ -39,6 +39,7 @@ public class TelegramKeyboardFactory {
   public static final String CB_DEVICES = "user_devices";
   public static final String CB_REFRESH_DEVICES = "refresh_devices";
   public static final String CB_SUBSCRIPTION_BACK = "subscription_back";
+  public static final String CB_PAYMENT_REPORT_PREFIX = "payment_report:";
 
   MessageSource messageSource;
 
@@ -150,6 +151,18 @@ public class TelegramKeyboardFactory {
 
     return InlineKeyboardMarkup.builder()
         .keyboard(List.of(List.of(devicesBtn)))
+        .build();
+  }
+
+  /** Кнопка передаёт только ID предложения; владельца проверяет callback-обработчик. */
+  public InlineKeyboardMarkup buildPaymentOfferKeyboard(Locale locale, Long offerId) {
+    Locale target = locale != null ? locale : TelegramLocaleResolver.LOCALE_RU;
+    InlineKeyboardButton paidButton = InlineKeyboardButton.builder()
+        .text(getMessage("bot.payment.button.paid", target))
+        .callbackData(CB_PAYMENT_REPORT_PREFIX + offerId)
+        .build();
+    return InlineKeyboardMarkup.builder()
+        .keyboard(List.of(List.of(paidButton)))
         .build();
   }
 

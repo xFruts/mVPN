@@ -5,7 +5,7 @@ UsersList:
     tags: [Users]
     responses:
       '200':
-        description: Список пользователей (только id и fullName)
+        description: Список пользователей для выбора получателей
         content:
           application/json:
             schema:
