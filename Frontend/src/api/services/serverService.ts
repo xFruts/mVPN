@@ -1,5 +1,11 @@
 import apiClient from "../index";
-import type {Servers, ServerGet, ServerPut, ServersAllGet } from "@/types/server.ts";
+import type {
+    Servers,
+    ServerGet,
+    ServerIpPatch,
+    ServerPut,
+    ServersAllGet,
+} from "@/types/server.ts";
 import type {
     GetServerData,
     PageResponse,
@@ -46,6 +52,11 @@ export const ServerService = {
 
     async updateStatusServer(id: number, status: string): Promise<void> {
         await apiClient.patch<ServerPut>(url + `/${id}/status`, status);
+    },
+
+    async updateServerIp(id: number, ip: string): Promise<void> {
+        const request: ServerIpPatch = { ip };
+        await apiClient.patch<Servers>(url + `/${id}/ip`, request);
     },
 
     async loadSshKey(file: File): Promise<string> {

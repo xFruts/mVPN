@@ -16,6 +16,8 @@ import type {
     TitlesServer,
 } from "@/types/general.ts";
 import {Pagination} from "@pages/shared/pagination/Pagination.tsx";
+import ChangeServerIp from "@pages/vpnServers/components/ChangeServerIp/ChangeServerIp.tsx";
+import { serverIpMessages } from "@/locales/messages.ts";
 
 
 const titles: TitlesServer[] = [
@@ -53,6 +55,10 @@ const titles: TitlesServer[] = [
 
 export default function TableVpnServers() {
     const [windowOpen, setWindowOpen] = useState(false);
+    const [serverForIpEdit, setServerForIpEdit] = useState<{
+        id: number;
+        ip: string;
+    } | null>(null);
     const {
         servers,
         filters,
@@ -245,6 +251,18 @@ export default function TableVpnServers() {
                                             <div
                                                 className={styles.settings}
                                                 onClick={() => {
+                                                    setServerForIpEdit({
+                                                        id: server.id,
+                                                        ip: server.ip,
+                                                    });
+                                                    setWindowOpen(false);
+                                                }}
+                                            >
+                                                {serverIpMessages.edit}
+                                            </div>
+                                            <div
+                                                className={styles.settings}
+                                                onClick={() => {
                                                     setIsOpen(server.id);
                                                     setIsChangeOpen(true);
                                                 }}
@@ -302,6 +320,18 @@ export default function TableVpnServers() {
                                         <div
                                             className={styles.settings}
                                             onClick={() => {
+                                                setServerForIpEdit({
+                                                    id: server.id,
+                                                    ip: server.ip,
+                                                });
+                                                setWindowOpen(false);
+                                            }}
+                                        >
+                                            {serverIpMessages.edit}
+                                        </div>
+                                        <div
+                                            className={styles.settings}
+                                            onClick={() => {
                                                 setIsOpen(server.id);
                                                 setIsChangeOpen(true);
                                             }}
@@ -341,6 +371,13 @@ export default function TableVpnServers() {
                         )}
                     </div>
                 </div>
+            )}
+            {serverForIpEdit && (
+                <ChangeServerIp
+                    serverId={serverForIpEdit.id}
+                    currentIp={serverForIpEdit.ip}
+                    onClose={() => setServerForIpEdit(null)}
+                />
             )}
         </div>
     );

@@ -1,0 +1,119 @@
+body[data-theme="light"] {
+    --ip-modal-bg: #fff;
+    --ip-modal-border: #e5e7eb;
+    --ip-input-bg: #f9fafb;
+    --ip-input-text: #111827;
+    --ip-muted-text: #6b7280;
+}
+
+body[data-theme="dark"] {
+    --ip-modal-bg: #0b161e;
+    --ip-modal-border: #1f2937;
+    --ip-input-bg: #11182780;
+    --ip-input-text: #e5e7eb;
+    --ip-muted-text: #9ca3af;
+}
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgb(0 0 0 / 65%);
+}
+
+.modal {
+    width: min(100%, 440px);
+    border: 1px solid var(--ip-modal-border);
+    border-radius: 20px;
+    background: var(--ip-modal-bg);
+    box-shadow: 0 10px 25px rgb(0 0 0 / 20%);
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--ip-modal-border);
+}
+
+.header h2 {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 18px;
+}
+
+.close {
+    display: grid;
+    place-items: center;
+    padding: 4px;
+    border: 0;
+    background: transparent;
+    color: var(--ip-muted-text);
+    cursor: pointer;
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px;
+}
+
+.form label {
+    color: var(--ip-muted-text);
+    font-size: 13px;
+}
+
+.form input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--ip-modal-border);
+    border-radius: 10px;
+    outline: none;
+    background: var(--ip-input-bg);
+    color: var(--ip-input-text);
+}
+
+.form input:focus {
+    border-color: #22d3ee;
+}
+
+.error {
+    color: #ef4444;
+    font-size: 12px;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.actions button {
+    padding: 9px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.actions button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.cancel {
+    border: 1px solid var(--ip-modal-border);
+    background: transparent;
+    color: var(--ip-muted-text);
+}
+
+.save {
+    border: 1px solid #06b6d4;
+    background: #06b6d4;
+    color: #fff;
+}

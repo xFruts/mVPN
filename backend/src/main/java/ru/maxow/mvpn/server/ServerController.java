@@ -45,6 +45,11 @@ public class ServerController implements ServersApi {
   }
 
   @Override
+  public ServerResponseDto updateServerIp(Long id, UpdateServerIpRequestDto request) {
+    return serverService.updateServerIp(id, request);
+  }
+
+  @Override
   public UploadSshKeyResponseDto uploadServerSshKey(MultipartFile file) {
     return serverService.uploadServerSshKey(file);
   }

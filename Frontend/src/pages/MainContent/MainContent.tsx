@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import styles from "./MainContent.module.css"
 import MainAllUsers from "../allUsers/MainAllUsers.tsx";
 import MainSendMessages from "../sendMessages/MainSendMessages.tsx";
@@ -52,6 +52,7 @@ export default function MainContent() {
                         <Route path="/landing" Component={MainLanding} />
                         <Route path="/users/add" Component={ChangeUsers} />
                         <Route path="/users/edit/:id" Component={ChangeUsers} />
+                        <Route path="*" element={<Navigate to="/users" replace />} />
                     </Routes>
                 </div>
             </div>
