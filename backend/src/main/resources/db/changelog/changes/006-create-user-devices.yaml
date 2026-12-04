@@ -76,6 +76,14 @@ databaseChangeLog:
             tableName: "users"
         - tableExists:
             tableName: "user_devices"
+        - sqlCheck:
+            expectedResult: "0"
+            sql: >-
+              SELECT COUNT(*) FROM information_schema.table_constraints
+              WHERE LOWER(constraint_schema) = 'public'
+              AND LOWER(table_name) = 'user_devices'
+              AND LOWER(constraint_name) = 'fk_user_devices_user_id'
+              AND constraint_type = 'FOREIGN KEY'
       changes:
         - addForeignKeyConstraint:
             baseTableName: "user_devices"

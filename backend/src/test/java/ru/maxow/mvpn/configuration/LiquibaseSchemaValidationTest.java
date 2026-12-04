@@ -10,6 +10,7 @@ import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -160,6 +161,47 @@ class LiquibaseSchemaValidationTest {
         "subscription_traffic_state",
         "subscription_server_traffic"
     );
+  }
+
+  @Test
+  @DisplayName("Не должен повторно создавать существующий FK user_devices")
+  void liquibaseShouldSkipExistingUserDevicesForeignKey() throws Exception {
+    DriverManagerDataSource existingSchemaDs = new DriverManagerDataSource();
+    existingSchemaDs.setDriverClassName("org.h2.Driver");
+    existingSchemaDs.setUrl(
+        "jdbc:h2:mem:existing_user_devices_fk_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"
+    );
+    existingSchemaDs.setUsername("sa");
+    existingSchemaDs.setPassword("");
+
+    try (Connection connection = existingSchemaDs.getConnection();
+        Statement statement = connection.createStatement()) {
+      statement.execute("CREATE TABLE users (id BIGINT PRIMARY KEY)");
+      statement.execute("CREATE TABLE user_devices (id BIGINT PRIMARY KEY, "
+          + "user_id BIGINT NOT NULL, device_fingerprint VARCHAR(128) NOT NULL, "
+          + "CONSTRAINT fk_user_devices_user_id FOREIGN KEY (user_id) REFERENCES users (id) "
+          + "ON DELETE CASCADE)");
+    }
+
+    SpringLiquibase springLiquibase = new SpringLiquibase();
+    springLiquibase.setDataSource(existingSchemaDs);
+    springLiquibase.setChangeLog(
+        "classpath:db/changelog/changes/006-create-user-devices.yaml"
+    );
+    springLiquibase.setResourceLoader(new DefaultResourceLoader());
+    springLiquibase.afterPropertiesSet();
+
+    Set<String> foreignKeys = new HashSet<>();
+    try (Connection connection = existingSchemaDs.getConnection()) {
+      DatabaseMetaData metaData = connection.getMetaData();
+      try (ResultSet keys = metaData.getImportedKeys(null, null, "USER_DEVICES")) {
+        while (keys.next()) {
+          foreignKeys.add(keys.getString("FK_NAME"));
+        }
+      }
+    }
+
+    assertThat(foreignKeys).containsExactly("FK_USER_DEVICES_USER_ID");
   }
 
   @Test
