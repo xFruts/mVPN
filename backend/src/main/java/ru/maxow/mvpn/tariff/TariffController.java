@@ -28,12 +28,14 @@ public class TariffController implements TariffsApi {
   }
 
   @Override
-  public TariffPlanResponseDto createTariff(CreateUpdateRequestTariffPlanDto createUpdateRequestTariffPlanDto) {
+  public TariffPlanResponseDto createTariff(
+      CreateUpdateRequestTariffPlanDto createUpdateRequestTariffPlanDto) {
     return tariffPlanService.createTariffPlan(createUpdateRequestTariffPlanDto);
   }
 
   @Override
-  public TariffPlanResponseDto updateTariff(Long id, CreateUpdateRequestTariffPlanDto createUpdateRequestTariffPlanDto) {
+  public TariffPlanResponseDto updateTariff(
+      Long id, CreateUpdateRequestTariffPlanDto createUpdateRequestTariffPlanDto) {
     return tariffPlanService.updateTariffPlan(id, createUpdateRequestTariffPlanDto);
   }
 

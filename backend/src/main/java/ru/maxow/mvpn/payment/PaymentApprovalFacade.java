@@ -12,6 +12,7 @@ import ru.maxow.mvpn.payment.paymentverification.PaymentVerificationService;
 import ru.maxow.mvpn.subscription.SubscriptionService;
 import ru.maxow.mvpn.util.exception.BadRequestException;
 
+/** Согласованно меняет статус оплаты и срок подписки в одной транзакции. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -21,6 +22,7 @@ public class PaymentApprovalFacade {
   PaymentVerificationService paymentVerificationService;
   SubscriptionService subscriptionService;
 
+  /** Продлевает подписку только после одобрения платёжной заявки. */
   @Transactional
   public PaymentVerificationResponseDto approve(
       Long verificationId,
@@ -36,13 +38,11 @@ public class PaymentApprovalFacade {
     }
 
     try {
-      
       subscriptionService.extendSubscription(
           paymentVerification.getUserId(),
           paidUntilDate.toString()
       );
-      
-      log.info("Subscription extended for user {} after payment approval", 
+      log.info("Subscription extended for user {} after payment approval",
           paymentVerification.getUserId());
     } catch (BadRequestException e) {
       log.error("Failed to extend subscription after payment approval for user {}",
@@ -53,6 +53,7 @@ public class PaymentApprovalFacade {
     return paymentVerification;
   }
 
+  /** Отклоняет заявку, не изменяя срок подписки. */
   @Transactional
   public PaymentVerificationResponseDto reject(
       Long verificationId,

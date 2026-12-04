@@ -175,7 +175,8 @@ class PromocodeServiceTest {
       dto2.setCode("QWER5678");
       dto2.setStatus(PromocodeStatus.USED);
 
-      when(promocodeRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(page);
+      when(promocodeRepository.findAll(any(Specification.class), any(Pageable.class)))
+          .thenReturn(page);
       when(promocodeMapper.toDto(promocode)).thenReturn(dto1);
       when(promocodeMapper.toDto(second)).thenReturn(dto2);
 

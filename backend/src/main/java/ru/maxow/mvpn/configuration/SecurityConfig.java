@@ -1,5 +1,7 @@
 package ru.maxow.mvpn.configuration;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -12,16 +14,15 @@ import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInit
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import ru.maxow.mvpn.util.converter.KeycloakOAuth2UserService;
 import ru.maxow.mvpn.util.converter.KeycloakRoleConverter;
-import lombok.AccessLevel;
-import lombok.experimental.FieldDefaults;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 
+/** Настраивает OIDC, JWT и RBAC для административных REST-маршрутов. */
 @Configuration
 @EnableWebSecurity
 @EnableConfigurationProperties(CorsProperties.class)
@@ -33,7 +34,7 @@ public class SecurityConfig {
   ClientRegistrationRepository clientRegistrationRepository;
   CorsProperties corsProperties;
 
-
+  /** Создаёт конфигурацию с параметрами Keycloak и разрешёнными CORS-настройками. */
   public SecurityConfig(
       @Value("${spring.security.oauth2.client.provider.keycloak.issuer-uri}") String issuerUri,
       ClientRegistrationRepository clientRegistrationRepository,
@@ -46,6 +47,7 @@ public class SecurityConfig {
     this.corsProperties = corsProperties;
   }
 
+  /** Ограничивает административные маршруты ролью VPN_ADMIN и настраивает JWT/OIDC. */
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) {
     http
@@ -62,7 +64,9 @@ public class SecurityConfig {
                 "/swagger-resources/**",
                 "/webjars/**"
             ).permitAll()
-            .requestMatchers("/api/openapi.yaml", "/api/components/**", "/api/paths/**").permitAll()
+            .requestMatchers(
+                "/api/openapi.yaml", "/api/components/**", "/api/paths/**"
+            ).permitAll()
 
             .requestMatchers(
                 "/actuator/health",
@@ -79,7 +83,11 @@ public class SecurityConfig {
                 "/v1/tariffs/**"
             ).hasRole("VPN_ADMIN")
             .requestMatchers("/v1/subscriptions/**", "/v1/promocodes/**").hasRole("VPN_ADMIN")
-            .requestMatchers("/v1/broadcasts/**", "/v1/payment-settings/**").hasRole("VPN_ADMIN")
+            .requestMatchers(
+                "/v1/broadcasts/**",
+                "/v1/payment-settings/**",
+                "/v1/payment-offers/**"
+            ).hasRole("VPN_ADMIN")
             .requestMatchers("/v1/payment-verifications/**").hasRole("VPN_ADMIN")
 
             .anyRequest().authenticated()
@@ -87,7 +95,7 @@ public class SecurityConfig {
 
         .oauth2Login(oauth2 -> oauth2
             .userInfoEndpoint(userInfo -> userInfo
-                .oidcUserService(keycloakOAuth2UserService())
+                .oidcUserService(keycloakOauth2UserService())
             )
         )
 
@@ -108,6 +116,7 @@ public class SecurityConfig {
     return web -> web.ignoring().requestMatchers("/favicon.ico", "/**/favicon.ico");
   }
 
+  /** Создаёт CORS-конфигурацию из свойств приложения. */
   @Bean
   public CorsConfigurationSource corsConfigurationSource() {
     CorsConfiguration configuration = new CorsConfiguration();
@@ -121,6 +130,7 @@ public class SecurityConfig {
     return source;
   }
 
+  /** Преобразует роли Keycloak в authorities Spring Security. */
   @Bean
   public JwtAuthenticationConverter jwtAuthenticationConverter() {
     JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
@@ -134,8 +144,8 @@ public class SecurityConfig {
     return NimbusJwtDecoder.withIssuerLocation(issuerUri).build();
   }
 
-  @Bean
-  public KeycloakOAuth2UserService keycloakOAuth2UserService() {
+  @Bean(name = "keycloakOAuth2UserService")
+  public KeycloakOAuth2UserService keycloakOauth2UserService() {
     return new KeycloakOAuth2UserService(this.clientId);
   }
 

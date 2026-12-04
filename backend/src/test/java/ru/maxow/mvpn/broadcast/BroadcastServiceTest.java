@@ -56,9 +56,11 @@ class BroadcastServiceTest {
 
     ArgumentCaptor<String> topicCaptor = ArgumentCaptor.forClass(String.class);
     ArgumentCaptor<String> keyCaptor = ArgumentCaptor.forClass(String.class);
-    ArgumentCaptor<BroadcastRequestDto> payloadCaptor = ArgumentCaptor.forClass(BroadcastRequestDto.class);
+    ArgumentCaptor<BroadcastRequestDto> payloadCaptor =
+        ArgumentCaptor.forClass(BroadcastRequestDto.class);
 
-    verify(kafkaTemplate).send(topicCaptor.capture(), keyCaptor.capture(), payloadCaptor.capture());
+    verify(kafkaTemplate).send(
+        topicCaptor.capture(), keyCaptor.capture(), payloadCaptor.capture());
     assertThat(topicCaptor.getValue()).isEqualTo("broadcast-requests");
     assertThat(keyCaptor.getValue()).isNotBlank();
     assertThat(payloadCaptor.getValue()).isEqualTo(dto);

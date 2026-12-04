@@ -77,7 +77,8 @@ class ConfigControllerTest {
         .andExpect(header().string("profile-title", "vpn_test"))
         .andExpect(header().string("profile-description", "primary profile"))
         .andExpect(header().string("support-url", "https://t.me/test_support"))
-        .andExpect(header().string("profile-web-page-url", "https://example.com/subscriptions/info"))
+        .andExpect(header().string(
+            "profile-web-page-url", "https://example.com/subscriptions/info"))
         .andExpect(header().string("profile-update-interval", "12"))
         .andExpect(header().string("subscription-userinfo", mockUserInfo))
         .andExpect(header().string("Cache-Control", "no-store"));
@@ -122,7 +123,8 @@ class ConfigControllerTest {
 
     mockMvc.perform(get(API_URL, code))
         .andExpect(status().isServiceUnavailable())
-        .andExpect(content().string("VPN nodes are temporarily unreachable. Please try again later."));
+        .andExpect(content().string(
+            "VPN nodes are temporarily unreachable. Please try again later."));
   }
 
   @Test

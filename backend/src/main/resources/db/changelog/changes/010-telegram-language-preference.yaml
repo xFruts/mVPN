@@ -1,0 +1,27 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-telegram-language-preference
+      author: xFruts
+      preConditions:
+        - onFail: "MARK_RAN"
+        - tableExists:
+            schemaName: public
+            tableName: users
+        - not:
+            columnExists:
+              schemaName: public
+              tableName: users
+              columnName: telegram_language_code
+      changes:
+        - addColumn:
+            schemaName: public
+            tableName: users
+            columns:
+              - column:
+                  name: telegram_language_code
+                  type: VARCHAR(16)
+      rollback:
+        - dropColumn:
+            schemaName: public
+            tableName: users
+            columnName: telegram_language_code

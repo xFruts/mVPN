@@ -199,7 +199,8 @@ public class SubscriptionServiceImpl implements SubscriptionService {
   @Override
   @Transactional(readOnly = true)
   public SubscriptionResponseDto getLastSubscriptionByUserId(Long userId) {
-    return subscriptionMapper.toSubscriptionResponseDto(findLastSubscriptionEntityByUserId(userId));
+    return subscriptionMapper.toSubscriptionResponseDto(
+        findLastSubscriptionEntityByUserId(userId));
   }
 
   @Override

@@ -6,7 +6,7 @@ import Autocomplete from "@pages/shared/AutoComplete/AutoComplete.tsx";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { PayingsPost } from "@/types/paying.ts";
-import { PayingService } from "@api/services/payingService.ts";
+import { PaymentService } from "@api/services/payingService.ts";
 
 const schema = z.object({
     paidUntilDate: z.string(),
@@ -40,7 +40,7 @@ export default function AddPaying() {
     const onSubmit = async (data: FormData) => {
         try {
             const fullData: PayingsPost = { ...data, userId };
-            await PayingService.createPaying(fullData)
+            await PaymentService.createPaymentVerification(fullData)
             void fetchPaying({})
             void fetchStats();
             setIsOpen(false);

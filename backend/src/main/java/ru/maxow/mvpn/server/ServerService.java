@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.Set;
 
 public interface ServerService {
-  PageListServerDto getServers(Integer page, Integer size, List<String> sort, String status, String search);
+  PageListServerDto getServers(
+      Integer page, Integer size, List<String> sort, String status, String search);
 
   List<ListServerNameAndLocationDto> getServersNameAndLocation();
 

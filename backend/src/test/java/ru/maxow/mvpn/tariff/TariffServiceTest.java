@@ -219,7 +219,7 @@ class TariffServiceTest {
     }
 
     @Test
-    @DisplayName("Должен выбросить NotFoundException если среди serverIds есть несуществующий сервер")
+    @DisplayName("Missing server IDs throw NotFoundException when updating a tariff")
     void shouldThrowNotFoundWhenAnyServerIdDoesNotExist() {
       CreateUpdateRequestTariffPlanDto request = new CreateUpdateRequestTariffPlanDto();
       request.setName("Updated Tariff");

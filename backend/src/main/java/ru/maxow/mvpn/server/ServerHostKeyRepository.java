@@ -81,7 +81,8 @@ public class ServerHostKeyRepository implements HostKeyRepository {
       return new HostKey[0];
     }
     try {
-      HostKey key = new HostKey(host, HostKey.GUESS, hostKeyString.getBytes(StandardCharsets.UTF_8));
+      HostKey key = new HostKey(
+          host, HostKey.GUESS, hostKeyString.getBytes(StandardCharsets.UTF_8));
       return new HostKey[]{key};
     } catch (JSchException e) {
       return new HostKey[0];

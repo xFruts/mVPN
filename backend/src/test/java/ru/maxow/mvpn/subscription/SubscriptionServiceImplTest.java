@@ -147,7 +147,7 @@ class SubscriptionServiceImplTest {
     }
 
     @Test
-    @DisplayName("Должен выбросить NotFoundException если пользователь не найден по verification code")
+    @DisplayName("Missing user by verification code throws NotFoundException")
     void shouldThrowNotFoundWhenUserMissingByVerificationCode() {
       UUID code = UUID.randomUUID();
       when(userRepository.findByVerificationCode(code)).thenReturn(Optional.empty());
@@ -179,7 +179,8 @@ class SubscriptionServiceImplTest {
       when(userRepository.findById(userId)).thenReturn(Optional.of(testUser));
       when(tariffRepository.findById(tariffId)).thenReturn(Optional.of(tariff));
       when(subscriptionRepository.save(any(Subscription.class))).thenReturn(testSubscription);
-      when(subscriptionMapper.toSubscriptionResponseDto(testSubscription)).thenReturn(testSubscriptionDto);
+      when(subscriptionMapper.toSubscriptionResponseDto(testSubscription))
+          .thenReturn(testSubscriptionDto);
 
       SubscriptionResponseDto result = subscriptionService.createSubscription(userId, requestDto);
 
@@ -216,7 +217,8 @@ class SubscriptionServiceImplTest {
 
       when(userRepository.findById(userId)).thenReturn(Optional.of(testUser));
       when(tariffRepository.findById(tariffId)).thenReturn(Optional.of(tariff));
-      when(subscriptionRepository.save(any(Subscription.class))).thenAnswer(invocation -> invocation.getArgument(0));
+      when(subscriptionRepository.save(any(Subscription.class)))
+          .thenAnswer(invocation -> invocation.getArgument(0));
       when(subscriptionRepository.findByUser_IdOrderByStartDateDesc(userId))
           .thenReturn(List.of(testSubscription, overdue));
       when(subscriptionMapper.toSubscriptionResponseDto(any(Subscription.class)))
@@ -237,7 +239,8 @@ class SubscriptionServiceImplTest {
 
       when(userRepository.findById(nonExistentUserId)).thenReturn(Optional.empty());
 
-      assertThatThrownBy(() -> subscriptionService.createSubscription(nonExistentUserId, requestDto))
+      assertThatThrownBy(
+          () -> subscriptionService.createSubscription(nonExistentUserId, requestDto))
           .isInstanceOf(NotFoundException.class)
           .hasMessageContaining("User");
 
@@ -260,7 +263,8 @@ class SubscriptionServiceImplTest {
       when(userRepository.findById(userId)).thenReturn(Optional.of(testUser));
       when(tariffRepository.findById(tariffId)).thenReturn(Optional.of(tariff));
       when(subscriptionRepository.save(any(Subscription.class))).thenReturn(testSubscription);
-      when(subscriptionMapper.toSubscriptionResponseDto(testSubscription)).thenReturn(testSubscriptionDto);
+      when(subscriptionMapper.toSubscriptionResponseDto(testSubscription))
+          .thenReturn(testSubscriptionDto);
 
       OffsetDateTime before = OffsetDateTime.now(ZoneOffset.UTC);
       subscriptionService.createSubscription(userId, requestDto);
@@ -269,8 +273,10 @@ class SubscriptionServiceImplTest {
       ArgumentCaptor<Subscription> captor = ArgumentCaptor.forClass(Subscription.class);
       verify(subscriptionRepository).save(captor.capture());
 
-      assertThat(captor.getValue().getStartDate()).isBetween(before.minusSeconds(1), after.plusSeconds(1));
-      assertThat(captor.getValue().getEndDate()).isEqualTo(captor.getValue().getStartDate().plusDays(10));
+      assertThat(captor.getValue().getStartDate())
+          .isBetween(before.minusSeconds(1), after.plusSeconds(1));
+      assertThat(captor.getValue().getEndDate())
+          .isEqualTo(captor.getValue().getStartDate().plusDays(10));
     }
   }
 
@@ -294,15 +300,18 @@ class SubscriptionServiceImplTest {
       updatedSubscription.setStatus(SubscriptionStatus.CANCELED);
       updatedSubscription.setEndDate(newEndDate);
 
-      when(subscriptionRepository.findById(subscriptionId)).thenReturn(Optional.of(testSubscription));
+      when(subscriptionRepository.findById(subscriptionId))
+          .thenReturn(Optional.of(testSubscription));
       Tariff tariff = new Tariff();
       tariff.setDurationOfDays(30);
       when(tariffRepository.findById(tariffId)).thenReturn(Optional.of(tariff));
       when(subscriptionRepository.save(any(Subscription.class))).thenReturn(updatedSubscription);
-      when(subscriptionMapper.toSubscriptionResponseDto(updatedSubscription)).thenReturn(testSubscriptionDto);
+      when(subscriptionMapper.toSubscriptionResponseDto(updatedSubscription))
+          .thenReturn(testSubscriptionDto);
       doNothing().when(subscriptionMapper).updateSubscriptionFromDto(updateDto, testSubscription);
 
-      SubscriptionResponseDto result = subscriptionService.updateSubscription(subscriptionId, updateDto);
+      SubscriptionResponseDto result = subscriptionService.updateSubscription(
+          subscriptionId, updateDto);
 
       assertThat(result).isNotNull();
       verify(subscriptionRepository).findById(subscriptionId);
@@ -316,9 +325,11 @@ class SubscriptionServiceImplTest {
       Long nonExistentSubscriptionId = 999L;
       CreateUpdateSubscriptionDto updateDto = new CreateUpdateSubscriptionDto();
 
-      when(subscriptionRepository.findById(nonExistentSubscriptionId)).thenReturn(Optional.empty());
+      when(subscriptionRepository.findById(nonExistentSubscriptionId))
+          .thenReturn(Optional.empty());
 
-      assertThatThrownBy(() -> subscriptionService.updateSubscription(nonExistentSubscriptionId, updateDto))
+      assertThatThrownBy(
+          () -> subscriptionService.updateSubscription(nonExistentSubscriptionId, updateDto))
           .isInstanceOf(NotFoundException.class)
           .hasMessageContaining("Subscription");
 
@@ -365,8 +376,10 @@ class SubscriptionServiceImplTest {
     @DisplayName("Должен успешно получить подписку по id")
     void shouldGetSubscriptionByIdSuccessfully() {
       Long subscriptionId = 1L;
-      when(subscriptionRepository.findById(subscriptionId)).thenReturn(Optional.of(testSubscription));
-      when(subscriptionMapper.toSubscriptionResponseDto(testSubscription)).thenReturn(testSubscriptionDto);
+      when(subscriptionRepository.findById(subscriptionId))
+          .thenReturn(Optional.of(testSubscription));
+      when(subscriptionMapper.toSubscriptionResponseDto(testSubscription))
+          .thenReturn(testSubscriptionDto);
 
       SubscriptionResponseDto result = subscriptionService.findSubscriptionById(subscriptionId);
 
@@ -379,9 +392,11 @@ class SubscriptionServiceImplTest {
     @DisplayName("Должен выбросить NotFoundException при получении несуществующей подписки")
     void shouldThrowNotFoundExceptionWhenGettingNonExistentSubscription() {
       Long nonExistentSubscriptionId = 999L;
-      when(subscriptionRepository.findById(nonExistentSubscriptionId)).thenReturn(Optional.empty());
+      when(subscriptionRepository.findById(nonExistentSubscriptionId))
+          .thenReturn(Optional.empty());
 
-      assertThatThrownBy(() -> subscriptionService.findSubscriptionById(nonExistentSubscriptionId))
+      assertThatThrownBy(
+          () -> subscriptionService.findSubscriptionById(nonExistentSubscriptionId))
           .isInstanceOf(NotFoundException.class)
           .hasMessageContaining("Subscription");
 
@@ -404,7 +419,8 @@ class SubscriptionServiceImplTest {
 
       when(subscriptionRepository.findByUser_IdOrderByStartDateDesc(userId))
           .thenReturn(subscriptions);
-      when(subscriptionMapper.toSubscriptionResponseDto(testSubscription)).thenReturn(testSubscriptionDto);
+      when(subscriptionMapper.toSubscriptionResponseDto(testSubscription))
+          .thenReturn(testSubscriptionDto);
       when(subscriptionMapper.toSubscriptionResponseDto(subscription2)).thenReturn(dto2);
 
       List<SubscriptionResponseDto> result = subscriptionService.findSubscriptionsByUserId(userId);

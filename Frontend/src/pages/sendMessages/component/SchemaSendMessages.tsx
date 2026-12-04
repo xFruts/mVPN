@@ -1,11 +1,12 @@
 import { z } from "zod";
-import {BANK } from '@/constant.ts'
+import { paymentOfferMessages } from "@/locales/messages.ts";
 
 export const schema = z.object({
     message: z.string().max(1000),
     price: z.string(),
-    phone: z.string().regex(/^\+7\d{10}$/, {
-        message: "Неверный формат",
-    }).max(12),
-    bank: z.enum(BANK)
-})
+    phone: z.string(),
+    bank: z.string().min(1, paymentOfferMessages.selectBank),
+    customBank: z.string().max(100, paymentOfferMessages.invalidBankName),
+    extensionType: z.enum(["TARIFF", "CUSTOM_DATE"]),
+    paidUntilDate: z.string(),
+});

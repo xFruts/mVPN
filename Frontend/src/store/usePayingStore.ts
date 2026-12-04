@@ -3,7 +3,7 @@ import type { GetPayingData } from "@/types/general.ts";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import { createDataFetcher } from "@pages/shared/setParams.ts";
-import { PayingService } from "@api/services/payingService.ts";
+import { PaymentService } from "@api/services/payingService.ts";
 import type { ApiErrorType } from "@api/types.ts";
 
 interface PayingsState {
@@ -37,7 +37,7 @@ export const usePayingStore = create<PayingsState>()(
             sort: "paidAmount,desc",
         },
         fetchPaying: createDataFetcher(
-            PayingService.getPayings,
+            PaymentService.getPaymentVerifications,
             get,
             set,
             "payings",
@@ -45,7 +45,7 @@ export const usePayingStore = create<PayingsState>()(
         pendingCount: 0,
         pendingAmount: 0,
         fetchStats: async () => {
-            const data = await PayingService.statsPaying();
+            const data = await PaymentService.getPaymentVerificationStats();
             set({
                 pendingAmount: data.pendingAmount,
                 pendingCount: data.pendingCount,

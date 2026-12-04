@@ -25,7 +25,8 @@ public class NotFoundException extends RuntimeException {
   }
 
   public NotFoundException(Class<?> entityClass, Object identifier) {
-    super(String.format("%s with identifier [%s] not found", entityClass.getSimpleName(), identifier));
+    super(String.format(
+        "%s with identifier [%s] not found", entityClass.getSimpleName(), identifier));
     this.entityName = entityClass.getSimpleName();
     this.identifier = String.valueOf(identifier);
   }

@@ -1,0 +1,36 @@
+type: object
+required:
+  - userIds
+  - amount
+  - bankName
+  - requisites
+  - extensionType
+properties:
+  userIds:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items:
+      type: integer
+      format: int64
+  amount:
+    type: number
+    minimum: 0.01
+    maximum: 99999999999999999.99
+    multipleOf: 0.01
+  bankName:
+    type: string
+    minLength: 1
+    maxLength: 100
+  requisites:
+    type: string
+    minLength: 1
+    maxLength: 500
+  extensionType:
+    $ref: './PaymentOfferExtensionType.yaml'
+  paidUntilDate:
+    type: string
+    format: date
+    description: >-
+      Дата окончания подписки после подтверждения платежа, а не срок действия предложения.
+      Обязательна для CUSTOM_DATE и должна быть позже текущего окончания подписки.

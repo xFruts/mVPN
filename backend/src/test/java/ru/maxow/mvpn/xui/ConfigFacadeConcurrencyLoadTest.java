@@ -132,7 +132,8 @@ class ConfigFacadeConcurrencyLoadTest {
     trafficState.setUsedUploadBytes(512L);
     trafficState.setUsedDownloadBytes(512L);
 
-    when(trafficStateService.getTrafficStateBySubscriptionId(any())).thenReturn(Optional.of(trafficState));
+    when(trafficStateService.getTrafficStateBySubscriptionId(any()))
+        .thenReturn(Optional.of(trafficState));
     when(trafficStateService.syncTrafficForSubscription(any(), any())).thenReturn(trafficState);
 
     // Simulate external network latency to XUI panel (50ms)
@@ -143,7 +144,7 @@ class ConfigFacadeConcurrencyLoadTest {
   }
 
   @Test
-  @DisplayName("Under 30 concurrent requests with only 5 DB connections and 50ms network delay, no connection starvation occurs")
+  @DisplayName("Concurrent requests do not starve a pool with five connections")
   void shouldHandleConcurrentRequestsWithoutConnectionPoolStarvation() throws Exception {
     int concurrentThreads = 30;
     ExecutorService executor = Executors.newFixedThreadPool(concurrentThreads);
@@ -197,7 +198,9 @@ class ConfigFacadeConcurrencyLoadTest {
 
     assertThat(completed).isTrue();
     assertThat(failureCount.get())
-        .withFailMessage("Expected 0 failures but got %d. Exceptions: %s", failureCount.get(), exceptions)
+        .withFailMessage(
+            "Expected 0 failures but got %d. Exceptions: %s",
+            failureCount.get(), exceptions)
         .isEqualTo(0);
     assertThat(successCount.get()).isEqualTo(concurrentThreads);
   }

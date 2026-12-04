@@ -2,7 +2,8 @@ import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import styles from '../MainSendMessages.module.css'
 import { schema } from './SchemaSendMessages.tsx'
-import { BANK } from "@/constant.ts";
+import { COMMON_BANKS, CUSTOM_BANK_VALUE } from "@/constant.ts";
+import { paymentOfferMessages } from "@/locales/messages.ts";
 
 type FormData = z.infer<typeof schema>;
 
@@ -14,13 +15,14 @@ export default function PaymentDetails({ form }: BasicInfoProps) {
     const { register, formState: { errors } } = form;
     return (
         <div className={styles.Payment}>
-            <span>Данные об оплате</span>
+            <span>{paymentOfferMessages.paymentDetails}</span>
             <div className={styles.PaymentDetails}>
                 <div>
-                    <span>Сумма (₽)</span>
+                    <span>{paymentOfferMessages.amount}</span>
                     <input
-                        type="text"
-                        placeholder="500"
+                        type="number"
+                        min="0.01"
+                        step="0.01"
                         {...register("price")}
                     />
                     {errors.price && (
@@ -29,11 +31,12 @@ export default function PaymentDetails({ form }: BasicInfoProps) {
                                         </span>
                     )}
                 </div>
+                <small>{paymentOfferMessages.paymentDeadlineHelp}</small>
                 <div>
-                    <span>Номер телефона</span>
+                    <span>{paymentOfferMessages.requisites}</span>
                     <input
                         type="text"
-                        placeholder="+79991234567"
+                        maxLength={500}
                         {...register("phone")}
                     />
                     {errors.phone && (
@@ -43,11 +46,15 @@ export default function PaymentDetails({ form }: BasicInfoProps) {
                     )}
                 </div>
                 <div>
-                    <span>Название банка</span>
+                    <span>{paymentOfferMessages.bank}</span>
                     <select {...register("bank")}>
-                        {BANK.map((bank) => (
-                            <option value={bank}>{bank}</option>
+                        <option value="">{paymentOfferMessages.selectBank}</option>
+                        {COMMON_BANKS.map((bank) => (
+                            <option key={bank} value={bank}>{bank}</option>
                         ))}
+                        <option value={CUSTOM_BANK_VALUE}>
+                            {paymentOfferMessages.customBank}
+                        </option>
                     </select>
                     {errors.bank && (
                         <span style={{ color: "red" }}>
@@ -55,6 +62,41 @@ export default function PaymentDetails({ form }: BasicInfoProps) {
                                         </span>
                     )}
                 </div>
+                {form.watch("bank") === CUSTOM_BANK_VALUE && (
+                    <div>
+                        <span>{paymentOfferMessages.customBank}</span>
+                        <input
+                            type="text"
+                            maxLength={100}
+                            {...register("customBank")}
+                            placeholder={paymentOfferMessages.customBankPlaceholder}
+                        />
+                        {errors.customBank && (
+                            <span style={{ color: "red" }}>
+                                {errors.customBank.message}
+                            </span>
+                        )}
+                    </div>
+                )}
+                <div>
+                    <span>{paymentOfferMessages.extensionType}</span>
+                    <select {...register("extensionType")}>
+                        <option value="TARIFF">{paymentOfferMessages.tariffTerm}</option>
+                        <option value="CUSTOM_DATE">{paymentOfferMessages.customTerm}</option>
+                    </select>
+                </div>
+                <small>{paymentOfferMessages.extensionDateHelp}</small>
+                {form.watch("extensionType") === "CUSTOM_DATE" && (
+                    <div>
+                        <span>{paymentOfferMessages.dateFieldLabel}</span>
+                        <input type="date" {...register("paidUntilDate")} />
+                        {errors.paidUntilDate && (
+                            <span style={{ color: "red" }}>
+                                {errors.paidUntilDate.message}
+                            </span>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );

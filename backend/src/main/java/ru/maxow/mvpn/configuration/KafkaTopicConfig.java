@@ -67,8 +67,9 @@ public class KafkaTopicConfig {
   }
 
   @Bean
-  public ConcurrentKafkaListenerContainerFactory<String, BroadcastRequestDto> kafkaListenerContainerFactory(
-      ConsumerFactory<String, BroadcastRequestDto> broadcastConsumerFactory
+  public ConcurrentKafkaListenerContainerFactory<String, BroadcastRequestDto>
+      kafkaListenerContainerFactory(
+          ConsumerFactory<String, BroadcastRequestDto> broadcastConsumerFactory
   ) {
     ConcurrentKafkaListenerContainerFactory<String, BroadcastRequestDto> factory =
         new ConcurrentKafkaListenerContainerFactory<>();

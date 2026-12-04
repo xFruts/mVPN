@@ -20,5 +20,6 @@ public interface SubscriptionMapper {
   @Mapping(target = "tariff",  ignore = true)
   @Mapping(target = "endDate", ignore = true)
   @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
-  void updateSubscriptionFromDto(CreateUpdateSubscriptionDto dto, @MappingTarget Subscription entity);
+  void updateSubscriptionFromDto(
+      CreateUpdateSubscriptionDto dto, @MappingTarget Subscription entity);
 }
