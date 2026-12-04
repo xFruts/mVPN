@@ -172,7 +172,7 @@ class TelegramUserServiceTest {
   }
 
   @Test
-  @DisplayName("buildSubscriptionUrl appends verification code to profile URL")
+  @DisplayName("buildSubscriptionUrl adds API config path to domain base URL")
   void shouldBuildSubscriptionUrl() {
     User user = new User();
     UUID code = UUID.randomUUID();
@@ -180,7 +180,20 @@ class TelegramUserServiceTest {
 
     String url = telegramUserService.buildSubscriptionUrl(user);
 
-    assertThat(url).isEqualTo("https://sub.example.com/" + code);
+    assertThat(url).isEqualTo("https://sub.example.com/v1/config/" + code);
+  }
+
+  @Test
+  @DisplayName("buildSubscriptionUrl does not duplicate an existing API config path")
+  void shouldNotDuplicateConfigPath() {
+    User user = new User();
+    UUID code = UUID.randomUUID();
+    user.setVerificationCode(code);
+    telegramUserService.setSubscriptionBaseUrl("https://sub.example.com/v1/config/");
+
+    String url = telegramUserService.buildSubscriptionUrl(user);
+
+    assertThat(url).isEqualTo("https://sub.example.com/v1/config/" + code);
   }
 
   @Test
