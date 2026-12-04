@@ -213,19 +213,25 @@ public class TelegramUserService {
       return "";
     }
     if (subscriptionBaseUrl != null && !subscriptionBaseUrl.isBlank()) {
-      String trimmed = subscriptionBaseUrl.replaceAll("/+$", "");
-      return trimmed + "/" + user.getVerificationCode();
+      return buildConfigUrl(subscriptionBaseUrl, user.getVerificationCode());
     }
     if (apiDomain != null && !apiDomain.isBlank()) {
       String trimmed = apiDomain.replaceAll("^https?://", "").replaceAll("/+$", "");
-      return "https://" + trimmed + "/v1/config/" + user.getVerificationCode();
+      return buildConfigUrl("https://" + trimmed, user.getVerificationCode());
     }
     if (profileWebPageUrl != null && !profileWebPageUrl.isBlank()
         && !profileWebPageUrl.contains("t.me/")) {
-      String trimmed = profileWebPageUrl.replaceAll("/+$", "");
-      return trimmed + "/" + user.getVerificationCode();
+      return buildConfigUrl(profileWebPageUrl, user.getVerificationCode());
     }
-    return "https://" + DEFAULT_API_DOMAIN + "/v1/config/" + user.getVerificationCode();
+    return buildConfigUrl("https://" + DEFAULT_API_DOMAIN, user.getVerificationCode());
+  }
+
+  private String buildConfigUrl(String baseUrl, UUID verificationCode) {
+    String normalizedBaseUrl = baseUrl.trim().replaceAll("/+$", "");
+    if (!normalizedBaseUrl.endsWith("/v1/config")) {
+      normalizedBaseUrl += "/v1/config";
+    }
+    return normalizedBaseUrl + "/" + verificationCode;
   }
 
   /**
