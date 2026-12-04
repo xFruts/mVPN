@@ -76,6 +76,10 @@ databaseChangeLog:
             tableName: "users"
         - tableExists:
             tableName: "user_devices"
+        - not:
+            foreignKeyConstraintExists:
+              foreignKeyName: "fk_user_devices_user_id"
+              foreignKeyTableName: "user_devices"
       changes:
         - addForeignKeyConstraint:
             baseTableName: "user_devices"
