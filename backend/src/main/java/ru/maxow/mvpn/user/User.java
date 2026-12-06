@@ -44,6 +44,9 @@ public class User {
   @Column(name = "telegram_username")
   String telegramUsername;
 
+  @Column(name = "telegram_language_code", length = 16)
+  String telegramLanguageCode;
+
   public void setTelegramUsername(String username) {
     this.telegramUsername = normalizeTelegramUsername(username);
   }

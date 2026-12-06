@@ -9,11 +9,16 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
 import liquibase.integration.spring.SpringLiquibase;
@@ -202,6 +207,107 @@ class LiquibaseSchemaValidationTest {
     }
 
     assertThat(foreignKeys).containsExactly("FK_USER_DEVICES_USER_ID");
+  }
+
+  @Test
+  @DisplayName("Backfills expiration for existing payment offers")
+  void liquibaseShouldBackfillExistingPaymentOfferExpiration() throws Exception {
+    DriverManagerDataSource existingOffersDs = new DriverManagerDataSource();
+    existingOffersDs.setDriverClassName("org.h2.Driver");
+    existingOffersDs.setUrl(
+        "jdbc:h2:mem:existing_payment_offer_expiration_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"
+    );
+    existingOffersDs.setUsername("sa");
+    existingOffersDs.setPassword("");
+
+    OffsetDateTime createdAt = OffsetDateTime.of(2026, 12, 1, 12, 0, 0, 0, ZoneOffset.UTC);
+    try (Connection connection = existingOffersDs.getConnection();
+        Statement statement = connection.createStatement()) {
+      statement.execute("CREATE TABLE payment_offers (id BIGINT PRIMARY KEY, "
+          + "created_at TIMESTAMP WITH TIME ZONE NOT NULL, "
+          + "expires_at TIMESTAMP WITH TIME ZONE)");
+      try (PreparedStatement insert = connection.prepareStatement(
+          "INSERT INTO payment_offers (id, created_at) VALUES (?, ?)")) {
+        insert.setLong(1, 1L);
+        insert.setObject(2, createdAt);
+        insert.executeUpdate();
+      }
+    }
+
+    SpringLiquibase springLiquibase = new SpringLiquibase();
+    springLiquibase.setDataSource(existingOffersDs);
+    springLiquibase.setChangeLog(
+        "classpath:db/changelog/changes/009-payment-offer-expiration.yaml"
+    );
+    springLiquibase.setResourceLoader(new DefaultResourceLoader());
+    springLiquibase.afterPropertiesSet();
+
+    try (Connection connection = existingOffersDs.getConnection();
+        PreparedStatement query = connection.prepareStatement(
+            "SELECT expires_at FROM payment_offers WHERE id = ?")) {
+      query.setLong(1, 1L);
+      try (ResultSet result = query.executeQuery()) {
+        assertThat(result.next()).isTrue();
+        assertThat(result.getObject("expires_at", OffsetDateTime.class))
+            .isEqualTo(createdAt.plusDays(3));
+      }
+    }
+  }
+
+  @Test
+  @DisplayName("Allows another payment verification after a previous rejection")
+  void shouldAllowRetryForSameUserAndSubscriptionPeriod() throws Exception {
+    try (Connection connection = dataSource.getConnection()) {
+      connection.setAutoCommit(false);
+      try {
+        long userId = insertRetryTestUser(connection);
+        insertRejectedVerification(connection, userId);
+        insertRejectedVerification(connection, userId);
+
+        try (PreparedStatement statement = connection.prepareStatement(
+            "SELECT COUNT(*) FROM payment_verifications "
+                + "WHERE user_id = ? AND paid_until_date = ?")) {
+          statement.setLong(1, userId);
+          statement.setString(2, "2030-01-15");
+          try (ResultSet result = statement.executeQuery()) {
+            assertThat(result.next()).isTrue();
+            assertThat(result.getInt(1)).isEqualTo(2);
+          }
+        }
+      } finally {
+        connection.rollback();
+      }
+    }
+  }
+
+  private long insertRetryTestUser(Connection connection) throws SQLException {
+    try (PreparedStatement statement = connection.prepareStatement(
+        "INSERT INTO users (full_name, role) VALUES (?, ?)",
+        Statement.RETURN_GENERATED_KEYS)) {
+      statement.setString(1, "payment-retry-" + UUID.randomUUID());
+      statement.setString(2, "REGULAR");
+      statement.executeUpdate();
+      try (ResultSet keys = statement.getGeneratedKeys()) {
+        assertThat(keys.next()).isTrue();
+        return keys.getLong(1);
+      }
+    }
+  }
+
+  private void insertRejectedVerification(Connection connection, long userId)
+      throws SQLException {
+    String sql = "INSERT INTO payment_verifications "
+        + "(paid_until_date, user_id, payer_full_name, paid_amount, currency, status, created_at) "
+        + "VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)";
+    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+      statement.setString(1, "2030-01-15");
+      statement.setLong(2, userId);
+      statement.setString(3, "Retry Test");
+      statement.setBigDecimal(4, new java.math.BigDecimal("500.00"));
+      statement.setString(5, "RUB");
+      statement.setString(6, "REJECTED");
+      statement.executeUpdate();
+    }
   }
 
   @Test

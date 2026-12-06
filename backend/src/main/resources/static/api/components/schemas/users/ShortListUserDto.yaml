@@ -6,3 +6,10 @@ properties:
   fullName:
     type: string
     example: "Иванов Иван"
+  telegramUsername:
+    type: string
+    nullable: true
+    example: "ivanov"
+  telegramLinked:
+    type: boolean
+    description: У пользователя привязан Telegram, поэтому ему можно отправить сообщение.

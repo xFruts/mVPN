@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.BotApiMethod;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import ru.maxow.mvpn.telegram.handlers.CommandHandler;
+import ru.maxow.mvpn.telegram.service.TelegramLocalePreferenceService;
 
 /**
  * Диспетчер входящих обновлений Telegram для маршрутизации
@@ -13,14 +14,19 @@ import ru.maxow.mvpn.telegram.handlers.CommandHandler;
 @Component
 public class UpdateDispatcher {
   private final List<CommandHandler> handlers;
+  private final TelegramLocalePreferenceService localePreferenceService;
 
   /**
    * Конструктор диспетчера обновлений со списком обработчиков команд.
    *
    * @param handlers список обработчиков команд
+   * @param localePreferenceService сохраняет локаль пользователя
    */
-  public UpdateDispatcher(List<CommandHandler> handlers) {
+  public UpdateDispatcher(
+      List<CommandHandler> handlers,
+      TelegramLocalePreferenceService localePreferenceService) {
     this.handlers = List.copyOf(handlers);
+    this.localePreferenceService = localePreferenceService;
   }
 
   /**
@@ -31,10 +37,12 @@ public class UpdateDispatcher {
    *     или пустой список, если обработчик не найден
    */
   public List<BotApiMethod<?>> dispatch(Update update) {
-    return handlers.stream()
+    List<BotApiMethod<?>> messages = handlers.stream()
         .filter(h -> h.supports(update))
         .findFirst()
         .map(h -> h.handle(update))
         .orElse(List.of());
+    localePreferenceService.rememberLocale(update);
+    return messages;
   }
 }
