@@ -3,6 +3,7 @@ import { z } from 'zod';
 import styles from '../MainSendMessages.module.css'
 import { schema } from './SchemaSendMessages.tsx'
 import { SAMPLES } from "@/constant.ts";
+import { paymentOfferMessages } from "@/locales/messages.ts";
 
 type FormData = z.infer<typeof schema>;
 
@@ -21,25 +22,27 @@ export default function TextMessages({ form }: BasicInfoProps) {
 
     return (
         <div className={styles.TextMessages}>
-            <span style={{fontSize: "14px"}}>Шаблоны</span>
+            <span style={{fontSize: "14px"}}>{paymentOfferMessages.textTemplates}</span>
             <select className={styles.Samples} onChange={handleSelectSample}>
                 {SAMPLES.map((sample) => (
                     <option value={sample.name}>{sample.name}</option>
                 ))}
             </select>
-            <span style={{ fontSize: "14px"}}>Текст сообщения</span>
+            <span style={{ fontSize: "14px"}}>{paymentOfferMessages.textLabel}</span>
             <textarea
                 rows={10}
-                placeholder="Введите текст сообщения..."
+                placeholder={paymentOfferMessages.textInputPlaceholder}
                 className={styles.textarea}
                 {...register("message")}
             />
             {errors.message && (
-                <span style={{ color: "red" }}>
+                <span className={styles.formError}>
                                             {errors.message.message}
                                         </span>
             )}
-            <span style={{color: "gray", fontSize: "13px"}}>{form.watch("message").length}/1000 символов</span>
+            <span className={styles.messageCounter}>
+                {form.watch("message").length}/1000 символов
+            </span>
         </div>
     );
 }

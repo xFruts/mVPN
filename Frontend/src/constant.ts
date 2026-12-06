@@ -23,8 +23,6 @@ export const KEYCLOAK_CONFIG = {
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL;
 
-export const FRONTEND_URL = import.meta.env.VITE_FRONTEND_URL;
-
 export const USER_ROLES = ["REGULAR", "SPECIAL", "ADMIN"] as const;
 
 export const ROLE_CONFIG = {
@@ -50,49 +48,16 @@ export const PROMOCODE_STATUS = ["ACTIVE", "EXPIRED", "USED"] as const;
 
 export const PAYING_STATUS = ["PENDING", "APPROVED", "REJECTED"] as const;
 
-export const SERVER_LOCATION = {
-    FI: {
-        codes: "FI",
-        location: "Финляндия",
-    },
-    US: {
-        codes: "US",
-        location: "США",
-    },
-    RU: {
-        codes: "RU",
-        location: "Россия",
-    },
-    NL: {
-        codes: "NL",
-        location: "Нидерланды",
-    },
-    DE: {
-        codes: "DE",
-        location: "Германия",
-    },
-    SG: {
-        codes: "SG",
-        location: "Сингапур",
-    },
-    JP: {
-        codes: "JP",
-        location: "Япония",
-    },
-} as const;
-
-export const BANDWIDTH = ["100 Mbps", "500 Mbps", "1 Gbps", "10Gbps"] as const;
-
-export const LOGGING = ["Debug", "Info", "Warning", "Error"] as const;
-
-export const BANK = [
+export const COMMON_BANKS = [
     "Сбербанк",
-    " ВТБ",
+    "ВТБ",
     "Тинькофф",
     "Альфа-Банк",
     "Райффайзен",
     "Газпромбанк",
 ] as const;
+
+export const CUSTOM_BANK_VALUE = "__CUSTOM_BANK__";
 
 export const SAMPLES = [
     {

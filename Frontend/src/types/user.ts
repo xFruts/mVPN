@@ -64,3 +64,10 @@ export interface AllUsers {
     tariffName: string;
     telegramUsername?: string | null;
 }
+
+export interface PaymentRecipient {
+    id: number;
+    fullName: string;
+    telegramUsername: string | null;
+    telegramLinked: boolean;
+}

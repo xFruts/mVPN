@@ -9,6 +9,7 @@ import type {
     UserRole,
     UserStatus,
     AllUsers,
+    PaymentRecipient,
 } from "@/types/user.ts";
 import type {GetUserData, PageResponse } from "@/types/general.ts";
 
@@ -42,6 +43,11 @@ export const UserService = {
 
     async getAllUsers() {
         const response = await apiClient.get<AllUsers[]>(url + "/list")
+        return response.data;
+    },
+
+    async getPaymentRecipients(): Promise<PaymentRecipient[]> {
+        const response = await apiClient.get<PaymentRecipient[]>(url + "/list");
         return response.data;
     },
 
