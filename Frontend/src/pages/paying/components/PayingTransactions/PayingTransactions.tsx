@@ -9,7 +9,7 @@ import {
     ChevronsUpDown,
 } from "lucide-react";
 import { usePayingStore } from "@store/usePayingStore.ts";
-import { PayingService } from "@api/services/payingService.ts";
+import { PaymentService } from "@api/services/payingService.ts";
 import { PAYING_STATUS } from "@/constant.ts";
 import type {
     SortDirection,
@@ -85,10 +85,10 @@ export default function PayingTransactions() {
     const handleCross = async (id: number, type: string) => {
         try {
             if (type === "reject") {
-                await PayingService.rejectPaying(id)
+                await PaymentService.rejectPaymentVerification(id)
             }
             else {
-                await PayingService.approvePaying(id)
+                await PaymentService.approvePaymentVerification(id)
             }
             void fetchPaying({});
             void fetchStats();

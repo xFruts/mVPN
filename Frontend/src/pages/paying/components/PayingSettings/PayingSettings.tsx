@@ -4,7 +4,7 @@ import { z } from "zod";
 import {useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
-import {PayingService} from "@api/services/payingService.ts";
+import {PaymentService} from "@api/services/payingService.ts";
 
 const schema = z.object({
     id: z.number(),
@@ -44,7 +44,7 @@ export default function PayingSettings() {
     useEffect(() => {
         if (!billingMonthValue) return;
 
-        PayingService.getSettings(billingMonthValue)
+        PaymentService.getSettings(billingMonthValue)
             .then((data) => {
                 reset(data);
             })
@@ -64,9 +64,9 @@ export default function PayingSettings() {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { id, createdBy, createdAt, ...postData } = data;
             if (isEdit) {
-                await PayingService.updateSettings(postData, id);
+                await PaymentService.updateSettings(postData, id);
             } else {
-                await PayingService.createSettings(postData);
+                await PaymentService.createSettings(postData);
             }
         } catch (error) {
             console.error("Ошибка при сохранении:", error);

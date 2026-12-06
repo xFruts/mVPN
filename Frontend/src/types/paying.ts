@@ -43,3 +43,20 @@ export interface PayingStats {
     pendingCount: number;
     pendingAmount: number;
 }
+
+export type PaymentOfferExtensionType = "TARIFF" | "CUSTOM_DATE";
+
+export interface PaymentOfferCreate {
+    userIds: number[];
+    amount: number;
+    bankName: string;
+    requisites: string;
+    extensionType: PaymentOfferExtensionType;
+    paidUntilDate?: string;
+}
+
+export interface PaymentOfferCreationResult {
+    offersCreated: number;
+    messagesSent: number;
+    failedUserIds: number[];
+}
