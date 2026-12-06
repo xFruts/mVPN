@@ -22,29 +22,32 @@ public final class TelegramLocaleResolver {
    * @return определенная локаль
    */
   public static Locale resolveLocale(Update update) {
-    if (update == null) {
+    User from = extractUser(update);
+    return resolveLocaleForLanguageCode(from == null ? null : from.getLanguageCode());
+  }
+
+  public static Locale resolveLocaleForLanguageCode(String languageCode) {
+    if (languageCode == null || languageCode.isBlank()) {
       return LOCALE_RU;
     }
 
-    User from = null;
-    if (update.hasMessage() && update.getMessage().getFrom() != null) {
-      from = update.getMessage().getFrom();
-    } else if (update.hasCallbackQuery() && update.getCallbackQuery().getFrom() != null) {
-      from = update.getCallbackQuery().getFrom();
+    String code = languageCode.trim().toLowerCase(Locale.ROOT);
+    if (code.startsWith("en")) {
+      return LOCALE_EN;
     }
-
-    if (from != null && from.getLanguageCode() != null && !from.getLanguageCode().isBlank()) {
-      String code = from.getLanguageCode().trim().toLowerCase(Locale.ROOT);
-      if (code.startsWith("ru") || code.startsWith("be")
-          || code.startsWith("kk") || code.startsWith("uk")) {
-        return LOCALE_RU;
-      }
-      if (code.startsWith("en")) {
-        return LOCALE_EN;
-      }
-      return Locale.forLanguageTag(code.contains("-") ? code.split("-")[0] : code);
-    }
-
     return LOCALE_RU;
+  }
+
+  public static User extractUser(Update update) {
+    if (update == null) {
+      return null;
+    }
+    if (update.hasMessage() && update.getMessage().getFrom() != null) {
+      return update.getMessage().getFrom();
+    }
+    if (update.hasCallbackQuery() && update.getCallbackQuery().getFrom() != null) {
+      return update.getCallbackQuery().getFrom();
+    }
+    return null;
   }
 }

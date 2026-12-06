@@ -1,0 +1,57 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-payment-offer-expiration
+      author: xFruts
+      preConditions:
+        - onFail: "MARK_RAN"
+        - tableExists:
+            schemaName: public
+            tableName: payment_offers
+        - not:
+            columnExists:
+              schemaName: public
+              tableName: payment_offers
+              columnName: expires_at
+      changes:
+        - addColumn:
+            schemaName: public
+            tableName: payment_offers
+            columns:
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP WITH TIME ZONE
+      rollback:
+        - dropColumn:
+            schemaName: public
+            tableName: payment_offers
+            columnName: expires_at
+
+  - changeSet:
+      id: 009-payment-offer-expiration-backfill
+      author: xFruts
+      preConditions:
+        - onFail: "MARK_RAN"
+        - tableExists:
+            schemaName: public
+            tableName: payment_offers
+        - columnExists:
+            schemaName: public
+            tableName: payment_offers
+            columnName: expires_at
+      changes:
+        - sql:
+            sql: >-
+              UPDATE public.payment_offers
+              SET expires_at = created_at + INTERVAL '3' DAY
+              WHERE expires_at IS NULL
+        - addNotNullConstraint:
+            schemaName: public
+            tableName: payment_offers
+            columnName: expires_at
+            columnDataType: TIMESTAMP WITH TIME ZONE
+      rollback:
+        - dropNotNullConstraint:
+            schemaName: public
+            tableName: payment_offers
+            columnName: expires_at
+            columnDataType: TIMESTAMP WITH TIME ZONE

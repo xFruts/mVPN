@@ -1,0 +1,5 @@
+type: string
+enum:
+  - TARIFF
+  - CUSTOM_DATE
+description: Использовать длительность тарифа или заданную администратором дату.

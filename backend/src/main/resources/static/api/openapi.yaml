@@ -28,6 +28,8 @@ paths:
     $ref: './paths/payment-verifications.yaml#/PaymentVerificationsApprove'
   /v1/payment-verifications/{id}/reject:
     $ref: './paths/payment-verifications.yaml#/PaymentVerificationsReject'
+  /v1/payment-offers:
+    $ref: './paths/payment-offers.yaml'
 
   /v1/promocodes:
     $ref: './paths/promocodes.yaml#/PromocodesCollection'

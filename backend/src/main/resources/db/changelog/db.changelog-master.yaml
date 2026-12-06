@@ -9,3 +9,11 @@ databaseChangeLog:
         file: db/changelog/changes/005-add-telegram-username.yaml
     - include:
         file: db/changelog/changes/006-create-user-devices.yaml
+    - include:
+        file: db/changelog/changes/007-create-payment-offers.yaml
+    - include:
+        file: db/changelog/changes/008-allow-payment-retries.yaml
+    - include:
+        file: db/changelog/changes/009-payment-offer-expiration.yaml
+    - include:
+        file: db/changelog/changes/010-telegram-language-preference.yaml

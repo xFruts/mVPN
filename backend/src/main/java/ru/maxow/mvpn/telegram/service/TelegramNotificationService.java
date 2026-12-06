@@ -1,6 +1,8 @@
 package ru.maxow.mvpn.telegram.service;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import lombok.AccessLevel;
@@ -11,6 +13,7 @@ import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import ru.maxow.mvpn.device.UserDevice;
+import ru.maxow.mvpn.payment.paymentoffer.PaymentOfferDelivery;
 import ru.maxow.mvpn.telegram.adapter.TelegramSenderService;
 import ru.maxow.mvpn.user.User;
 
@@ -25,6 +28,8 @@ public class TelegramNotificationService {
 
   private static final DateTimeFormatter DATE_FORMATTER =
       DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm 'UTC'");
+  private static final DateTimeFormatter PAYMENT_DEADLINE_FORMATTER =
+      DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm 'UTC'").withZone(ZoneOffset.UTC);
 
   TelegramSenderService senderService;
   TelegramKeyboardFactory keyboardFactory;
@@ -41,7 +46,8 @@ public class TelegramNotificationService {
       return;
     }
     String chatId = user.getUserTelegramId().toString();
-    Locale locale = Locale.forLanguageTag("ru");
+    Locale locale = TelegramLocaleResolver.resolveLocaleForLanguageCode(
+        user.getTelegramLanguageCode());
 
     String fallbackModel = messageSource.getMessage(
         "bot.notification.fallback.device", null, locale);
@@ -80,6 +86,61 @@ public class TelegramNotificationService {
     InlineKeyboardMarkup keyboard = keyboardFactory.buildNewDeviceNotificationKeyboard(locale);
     senderService.sendMessage(chatId, message.strip(), keyboard);
     log.info("Sent new device notification for device id={}", device.getId());
+  }
+
+  /** Отправляет реквизиты без сохранения их в базе данных. */
+  public boolean sendPaymentOffer(PaymentOfferDelivery offer) {
+    Locale locale = TelegramLocaleResolver.resolveLocaleForLanguageCode(
+        offer.telegramLanguageCode());
+    String amount = TelegramMessageFormatter.escapeMarkdown(
+        offer.amount().stripTrailingZeros().toPlainString());
+    String bankName = TelegramMessageFormatter.escapeMarkdown(offer.bankName());
+    String requisites = TelegramMessageFormatter.escapeMarkdown(offer.requisites());
+    String message = messageSource.getMessage(
+        "bot.payment.offer",
+        new Object[] {
+            amount,
+            bankName,
+            requisites,
+            offer.paidUntilDate(),
+            PAYMENT_DEADLINE_FORMATTER.format(offer.expiresAt())
+        },
+        locale
+    );
+    return senderService.trySendMessage(
+        offer.chatId(),
+        message.strip(),
+        keyboardFactory.buildPaymentOfferKeyboard(locale, offer.id())
+    );
+  }
+
+  /** Сообщает пользователю о применённом продлении подписки. */
+  public void notifyPaymentApproved(User user, LocalDate paidUntilDate) {
+    if (user == null || user.getUserTelegramId() == null || paidUntilDate == null) {
+      return;
+    }
+    String message = messageSource.getMessage(
+        "bot.payment.approved",
+        new Object[] {paidUntilDate},
+        TelegramLocaleResolver.resolveLocaleForLanguageCode(user.getTelegramLanguageCode())
+    );
+    senderService.sendMessage(user.getUserTelegramId().toString(), message.strip());
+  }
+
+  /** Сообщает пользователю об отклонении и причине, если администратор её указал. */
+  public void notifyPaymentRejected(User user, String adminComment) {
+    if (user == null || user.getUserTelegramId() == null) {
+      return;
+    }
+    String reason = adminComment == null || adminComment.isBlank()
+        ? ""
+        : TelegramMessageFormatter.escapeMarkdown(adminComment);
+    String message = messageSource.getMessage(
+        "bot.payment.rejected",
+        new Object[] {reason},
+        TelegramLocaleResolver.resolveLocaleForLanguageCode(user.getTelegramLanguageCode())
+    );
+    senderService.sendMessage(user.getUserTelegramId().toString(), message.strip());
   }
 
   private String buildLocationString(UserDevice device, Locale locale) {

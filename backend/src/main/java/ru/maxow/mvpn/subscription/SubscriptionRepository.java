@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import ru.maxow.mvpn.user.User;
 
@@ -21,6 +23,15 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
 
   @EntityGraph(attributePaths = "tariff")
   Optional<Subscription> findFirstWithTariffByUserOrderByStartDateDesc(User user);
+
+  @EntityGraph(attributePaths = "tariff")
+  @Query("""
+      SELECT subscription
+      FROM Subscription subscription
+      WHERE subscription.user.id IN :userIds
+      ORDER BY subscription.user.id ASC, subscription.startDate DESC
+      """)
+  List<Subscription> findAllWithTariffByUserIds(@Param("userIds") List<Long> userIds);
 
   @EntityGraph(attributePaths = {"tariff", "tariff.servers"})
   Optional<Subscription> findWithTariffAndServersById(Long id);
