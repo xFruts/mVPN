@@ -62,11 +62,22 @@
 .sendContent {
     display: flex;
     flex-direction: row;
+    align-items: flex-start;
+    gap: 20px;
 }
 
 .sendMany {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+}
+
+.sendFormColumn {
+    flex: 2 1 0;
+}
+
+.sendPreviewColumn {
+    flex: 1 1 0;
 }
 
 .sendMain {
@@ -334,16 +345,17 @@
 }
 
 .PaymentDetails {
-    display: flex;
-    flex-direction: row;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    align-items: start;
+    gap: 16px;
 }
 
-.PaymentDetails div {
+.PaymentDetails > div {
     display: flex;
     flex-direction: column;
     gap: 5px;
-    flex: 1;
+    min-width: 0;
 }
 
 .PaymentDetails input,
@@ -355,6 +367,17 @@
     padding: 10px;
     background-color: var(--card-bg);
     color: var(--text-secondary);
+}
+
+.PaymentDetails input,
+.PaymentDetails select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+}
+
+.PaymentDetails small {
+    color: var(--text-primary);
 }
 
 .send input::placeholder,
@@ -383,4 +406,16 @@
 .messageCounter {
     color: var(--text-primary);
     font-size: 13px;
+}
+
+@media (max-width: 1000px) {
+    .sendContent {
+        flex-direction: column;
+    }
+
+    .sendFormColumn,
+    .sendPreviewColumn {
+        flex: 0 1 auto;
+        width: 100%;
+    }
 }

@@ -27,11 +27,11 @@ export default function PaymentDetails({ form }: BasicInfoProps) {
                     />
                     {errors.price && (
                         <span className={styles.formError}>
-                                            {errors.price.message}
-                                        </span>
+                            {errors.price.message}
+                        </span>
                     )}
+                    <small>{paymentOfferMessages.paymentDeadlineHelp}</small>
                 </div>
-                <small>{paymentOfferMessages.paymentDeadlineHelp}</small>
                 <div>
                     <span>{paymentOfferMessages.requisites}</span>
                     <input
@@ -41,8 +41,8 @@ export default function PaymentDetails({ form }: BasicInfoProps) {
                     />
                     {errors.phone && (
                         <span className={styles.formError}>
-                                            {errors.phone.message}
-                                        </span>
+                            {errors.phone.message}
+                        </span>
                     )}
                 </div>
                 <div>
@@ -58,8 +58,8 @@ export default function PaymentDetails({ form }: BasicInfoProps) {
                     </select>
                     {errors.bank && (
                         <span className={styles.formError}>
-                                            {errors.bank.message}
-                                        </span>
+                            {errors.bank.message}
+                        </span>
                     )}
                 </div>
                 {form.watch("bank") === CUSTOM_BANK_VALUE && (
@@ -84,8 +84,8 @@ export default function PaymentDetails({ form }: BasicInfoProps) {
                         <option value="TARIFF">{paymentOfferMessages.tariffTerm}</option>
                         <option value="CUSTOM_DATE">{paymentOfferMessages.customTerm}</option>
                     </select>
+                    <small>{paymentOfferMessages.extensionDateHelp}</small>
                 </div>
-                <small>{paymentOfferMessages.extensionDateHelp}</small>
                 {form.watch("extensionType") === "CUSTOM_DATE" && (
                     <div>
                         <span>{paymentOfferMessages.dateFieldLabel}</span>

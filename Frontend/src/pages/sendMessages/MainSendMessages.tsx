@@ -115,7 +115,7 @@ export default function MainSendMessages() {
             </div>
             <div>
                 <form onSubmit={handleFormSubmit} className={styles.sendContent}>
-                    <div className={styles.sendMany} style={{flex: "2"}}>
+                    <div className={`${styles.sendMany} ${styles.sendFormColumn}`}>
                         <div className={styles.sendSample}></div>
                         <div className={styles.sendMain}>
                             {state === "text" ? <TextMessages form={form}/> : <PaymentDetails form={form}/>}
@@ -203,7 +203,7 @@ export default function MainSendMessages() {
                         </div>
                         {sendResult && <span className={styles.sendResult}>{sendResult}</span>}
                     </div>
-                    <div className={styles.sendMany} style={{flex: "1"}}>
+                    <div className={`${styles.sendMany} ${styles.sendPreviewColumn}`}>
                         <div className={styles.sendViewing}>
                             <span style={{textAlign: "center"}}>
                                 {paymentOfferMessages.previewTelegram}
