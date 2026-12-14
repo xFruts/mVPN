@@ -71,13 +71,10 @@ export const paymentOfferMessages = {
     extensionDateHelp: getMessage("payment.offer.extensionDateHelp"),
     paymentDeadlineHelp: getMessage("payment.offer.paymentDeadlineHelp"),
     recipientLoadFailed: getMessage("payment.offer.recipientLoadFailed"),
+    messageRequired: getMessage("payment.offer.messageRequired"),
+    broadcastQueued: getMessage("payment.offer.broadcastQueued"),
+    broadcastFailed: getMessage("payment.offer.broadcastFailed"),
     userId: getMessage("payment.offer.userId"),
-    allUsers: getMessage("payment.offer.allUsers"),
-    byRole: getMessage("payment.offer.byRole"),
-    specificUsers: getMessage("payment.offer.specificUsers"),
-    enterIds: getMessage("payment.offer.enterIds"),
-    schedule: getMessage("payment.offer.schedule"),
-    cancelSchedule: getMessage("payment.offer.cancelSchedule"),
     sendText: getMessage("payment.offer.sendText"),
     previewTelegram: getMessage("payment.offer.previewTelegram"),
     previewTo: getMessage("payment.offer.previewTo"),
@@ -85,7 +82,6 @@ export const paymentOfferMessages = {
     textTemplates: getMessage("payment.offer.textTemplates"),
     textLabel: getMessage("payment.offer.textLabel"),
     textInputPlaceholder: getMessage("payment.offer.textInputPlaceholder"),
-    textNotSupported: getMessage("payment.offer.textNotSupported"),
 };
 
 export const configMessages = {

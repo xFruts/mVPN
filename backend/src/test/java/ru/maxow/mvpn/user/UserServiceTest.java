@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -476,12 +477,12 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("getUsersByTelegramIds returns repository result")
-    void byTelegramIds() {
+    @DisplayName("getUsersByIds returns repository result")
+    void byIds() {
       List<Long> ids = List.of(111L, 222L);
-      when(userRepository.findByUserTelegramIdIn(ids)).thenReturn(List.of(testUser));
+      when(userRepository.findAllById(ids)).thenReturn(List.of(testUser));
 
-      assertThat(userService.getUsersByTelegramIds(ids)).containsExactly(testUser);
+      assertThat(userService.getUsersByIds(ids)).containsExactly(testUser);
     }
 
     @Test
@@ -525,9 +526,9 @@ class UserServiceTest {
   @DisplayName("findAllAsPage")
   class FindAllAsPage {
 
-    @SuppressWarnings("unchecked")
     private void stubPage() {
-      when(userRepository.findAll(any(Specification.class), any(Pageable.class)))
+      when(userRepository.findAll(
+          ArgumentMatchers.<Specification<User>>any(), any(Pageable.class)))
           .thenReturn(new PageImpl<>(List.of(testUser), PageRequest.of(0, 10), 1));
       when(userMapper.toListUserDto(testUser)).thenReturn(new ListUserDto().id(1L));
     }
@@ -540,7 +541,8 @@ class UserServiceTest {
       PageListUserDto page = userService.findAllAsPage(0, 10, null, null, null, null);
 
       ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-      verify(userRepository).findAll(any(Specification.class), captor.capture());
+      verify(userRepository).findAll(
+          ArgumentMatchers.<Specification<User>>any(), captor.capture());
       assertThat(captor.getValue().getSort().isUnsorted()).isTrue();
       assertThat(page.getContent()).hasSize(1);
       assertThat(page.getTotalElements()).isEqualTo(1);
@@ -555,7 +557,8 @@ class UserServiceTest {
           List.of("fullName,desc", "role,invalid"), null, null, null);
 
       ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-      verify(userRepository).findAll(any(Specification.class), captor.capture());
+      verify(userRepository).findAll(
+          ArgumentMatchers.<Specification<User>>any(), captor.capture());
       Sort sort = captor.getValue().getSort();
       assertThat(sort.getOrderFor("fullName").isDescending()).isTrue();
       assertThat(sort.getOrderFor("role").isAscending()).isTrue();

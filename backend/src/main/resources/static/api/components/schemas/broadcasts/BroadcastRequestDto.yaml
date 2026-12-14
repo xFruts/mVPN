@@ -5,12 +5,14 @@ required:
 properties:
   message:
     type: string
+    minLength: 1
     maxLength: 1000
     example: К оплате 100 рублей на карту Сбера по номеру 88005553535
   targetAudience:
     $ref: './TargetAudience.yaml'
   customUserIds:
     type: array
+    description: Внутренние ID пользователей из списка получателей, не Telegram ID.
     items:
       type: integer
       format: int64

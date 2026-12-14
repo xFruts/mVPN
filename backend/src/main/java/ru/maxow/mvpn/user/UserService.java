@@ -44,7 +44,7 @@ public interface UserService {
 
   void bindTelegramIdToUser(Long userId, Long telegramId);
 
-  List<User> getUsersByTelegramIds(List<Long> ids);
+  List<User> getUsersByIds(List<Long> ids);
 
   List<User> getUsersByRole(UserRole role);
 

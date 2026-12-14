@@ -2,7 +2,6 @@ package ru.maxow.mvpn.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -96,23 +95,6 @@ class UserRepositoryTest {
       assertThat(userRepository.findByUserTelegramId(999999L)).isEmpty();
     }
 
-    @Test
-    @DisplayName("findByUserTelegramIdIn returns only matching users")
-    void findByTelegramIds() {
-      User second = new User();
-      second.setFullName("Second User");
-      second.setRole(UserRole.REGULAR);
-      second.setUserTelegramId(22222L);
-
-      entityManager.persistAndFlush(testUser);
-      entityManager.persistAndFlush(second);
-
-      List<User> found = userRepository.findByUserTelegramIdIn(List.of(12345L, 99999L));
-
-      assertThat(found)
-          .extracting(User::getUserTelegramId)
-          .containsExactly(12345L);
-    }
   }
 
   @Nested

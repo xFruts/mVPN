@@ -1,5 +1,12 @@
 package ru.maxow.mvpn.broadcast;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,13 +20,6 @@ import ru.maxow.mvpn.model.UserRole;
 import ru.maxow.mvpn.telegram.adapter.TelegramSenderService;
 import ru.maxow.mvpn.user.User;
 import ru.maxow.mvpn.user.UserService;
-
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BroadcastListener - Unit тесты")
@@ -70,6 +70,19 @@ class BroadcastListenerTest {
   }
 
   @Test
+  @DisplayName("Не должен отправлять сообщение из одних пробелов")
+  void shouldNotSendWhenMessageIsBlank() {
+    BroadcastRequestDto dto = new BroadcastRequestDto();
+    dto.setMessage(" \t ");
+    dto.setTargetAudience(TargetAudience.ALL);
+
+    listener.handleBroadcast(dto);
+
+    verify(userService, never()).findAll();
+    verify(senderService, never()).sendMessage(anyString(), anyString());
+  }
+
+  @Test
   @DisplayName("Given REGULAR audience When handleBroadcast Then query regular users")
   void givenRegularAudienceWhenHandleBroadcastThenQueryRegularUsers() {
     BroadcastRequestDto dto = new BroadcastRequestDto();
@@ -106,21 +119,21 @@ class BroadcastListenerTest {
   }
 
   @Test
-  @DisplayName("Custom audience sends to selected Telegram IDs")
-  void givenCustomListWhenHandleBroadcastThenQueryByTelegramIds() {
+  @DisplayName("Custom audience sends to selected user IDs")
+  void givenCustomListWhenHandleBroadcastThenQueryByUserIds() {
     BroadcastRequestDto dto = new BroadcastRequestDto();
     dto.setMessage("Custom");
     dto.setTargetAudience(TargetAudience.CUSTOM_LIST);
-    dto.setCustomUserIds(List.of(555L, 777L));
+    dto.setCustomUserIds(List.of(12L, 13L));
 
     User user = new User();
     user.setId(12L);
     user.setUserTelegramId(555L);
-    when(userService.getUsersByTelegramIds(List.of(555L, 777L))).thenReturn(List.of(user));
+    when(userService.getUsersByIds(List.of(12L, 13L))).thenReturn(List.of(user));
 
     listener.handleBroadcast(dto);
 
-    verify(userService).getUsersByTelegramIds(List.of(555L, 777L));
+    verify(userService).getUsersByIds(List.of(12L, 13L));
     verify(senderService).sendMessage("555", "Custom");
   }
 
@@ -134,7 +147,7 @@ class BroadcastListenerTest {
 
     listener.handleBroadcast(dto);
 
-    verify(userService, never()).getUsersByTelegramIds(List.of());
+    verify(userService, never()).getUsersByIds(List.of());
     verify(senderService, never()).sendMessage(anyString(), anyString());
   }
 
