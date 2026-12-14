@@ -1,8 +1,7 @@
 import styles from "./MainPaying.module.css"
-import { Plus, Wallet, Settings} from "lucide-react";
+import { Plus, Wallet } from "lucide-react";
 import { Navigate, NavLink, Route, Routes } from "react-router";
 import PayingTransactions from "./components/PayingTransactions/PayingTransactions.tsx";
-import PayingSettings from "./components/PayingSettings/PayingSettings.tsx";
 import { useEffect } from "react";
 import { usePayingStore } from "@store/usePayingStore.ts";
 import AddPaying from "@pages/paying/components/AddPaying/AddPaying.tsx";
@@ -55,14 +54,6 @@ export default function MainPaying() {
                             <span>Транзакции</span>
                         </div>
                     </NavLink>
-                    <NavLink to="/paying/settings" className="navLink">
-                        <div
-                            className={`${styles.choice} ${currentPath === "settings" ? styles.active : ""}`}
-                        >
-                            <Settings size={16} />
-                            <span>Настройки</span>
-                        </div>
-                    </NavLink>
                 </div>
                 <>
                     <Routes>
@@ -75,7 +66,10 @@ export default function MainPaying() {
                             path="transactions"
                             element={<PayingTransactions />}
                         />
-                        <Route path="settings" element={<PayingSettings />} />
+                        <Route
+                            path="*"
+                            element={<Navigate to="/paying/transactions" replace />}
+                        />
                     </Routes>
                 </>
             </div>

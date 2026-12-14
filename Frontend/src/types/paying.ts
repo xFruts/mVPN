@@ -22,23 +22,6 @@ export interface PayingsPost {
     adminComment: string;
 }
 
-export interface PayingsSettingsGet {
-    id: number;
-    billingMonth: string;
-    expectedAmount: number;
-    bankName: string;
-    requisites: string;
-    createdBy: string;
-    createdAt: string;
-}
-
-export interface PayingsSettingsPost {
-    billingMonth: string;
-    expectedAmount: number;
-    bankName: string;
-    requisites: string;
-}
-
 export interface PayingStats {
     pendingCount: number;
     pendingAmount: number;

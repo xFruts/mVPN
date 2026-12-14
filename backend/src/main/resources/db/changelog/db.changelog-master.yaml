@@ -17,3 +17,5 @@ databaseChangeLog:
         file: db/changelog/changes/009-payment-offer-expiration.yaml
     - include:
         file: db/changelog/changes/010-telegram-language-preference.yaml
+    - include:
+        file: db/changelog/changes/011-drop-payment-settings.yaml

@@ -137,6 +137,20 @@ class LiquibaseSchemaValidationTest {
   }
 
   @Test
+  @DisplayName("Удаляет таблицу настроек платежей из legacy-схемы")
+  void masterChangelogShouldDropLegacyPaymentSettings() throws SQLException {
+    try (Connection connection = dataSource.getConnection();
+        PreparedStatement query = connection.prepareStatement(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES "
+                + "WHERE TABLE_NAME = 'PAYMENT_SETTINGS'")) {
+      try (ResultSet result = query.executeQuery()) {
+        assertThat(result.next()).isTrue();
+        assertThat(result.getInt(1)).isZero();
+      }
+    }
+  }
+
+  @Test
   @DisplayName("Verify Liquibase executes cleanly on a completely empty database")
   void liquibaseShouldExecuteCleanlyOnFreshDatabase() throws Exception {
     DriverManagerDataSource freshDs = new DriverManagerDataSource();
@@ -250,6 +264,47 @@ class LiquibaseSchemaValidationTest {
         assertThat(result.next()).isTrue();
         assertThat(result.getObject("expires_at", OffsetDateTime.class))
             .isEqualTo(createdAt.plusDays(3));
+      }
+    }
+  }
+
+  @Test
+  @DisplayName("Удаляет устаревшие настройки платежей вместе с таблицей")
+  void shouldDropLegacyPaymentSettingsAndItsRecords() throws Exception {
+    DriverManagerDataSource legacySettingsDs = new DriverManagerDataSource();
+    legacySettingsDs.setDriverClassName("org.h2.Driver");
+    legacySettingsDs.setUrl(
+        "jdbc:h2:mem:legacy_payment_settings_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"
+    );
+    legacySettingsDs.setUsername("sa");
+    legacySettingsDs.setPassword("");
+
+    try (Connection connection = legacySettingsDs.getConnection();
+        Statement statement = connection.createStatement()) {
+      statement.execute("CREATE TABLE payment_settings ("
+          + "id BIGINT PRIMARY KEY, billing_month VARCHAR(7) NOT NULL, "
+          + "expected_amount NUMERIC(19, 2) NOT NULL, bank_name VARCHAR(100) NOT NULL, "
+          + "requisites VARCHAR(500) NOT NULL, created_by BIGINT, "
+          + "created_at TIMESTAMP WITH TIME ZONE NOT NULL)");
+      statement.execute("INSERT INTO payment_settings VALUES "
+          + "(1, '2026-12', 75.00, 'Example Bank', '+70000000000', 1, CURRENT_TIMESTAMP)");
+    }
+
+    SpringLiquibase springLiquibase = new SpringLiquibase();
+    springLiquibase.setDataSource(legacySettingsDs);
+    springLiquibase.setChangeLog(
+        "classpath:db/changelog/changes/011-drop-payment-settings.yaml"
+    );
+    springLiquibase.setResourceLoader(new DefaultResourceLoader());
+    springLiquibase.afterPropertiesSet();
+
+    try (Connection connection = legacySettingsDs.getConnection();
+        PreparedStatement query = connection.prepareStatement(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES "
+                + "WHERE TABLE_NAME = 'PAYMENT_SETTINGS'")) {
+      try (ResultSet result = query.executeQuery()) {
+        assertThat(result.next()).isTrue();
+        assertThat(result.getInt(1)).isZero();
       }
     }
   }

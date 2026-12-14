@@ -13,13 +13,6 @@ paths:
   /v1/broadcasts:
     $ref: './paths/broadcasts.yaml'
 
-  /v1/payment-settings:
-    $ref: './paths/payment-settings.yaml#/PaymentSettingsCollection'
-  /v1/payment-settings/{id}:
-    $ref: './paths/payment-settings.yaml#/PaymentSettingsSingleById'
-  /v1/payment-settings/{billingMonth}:
-    $ref: './paths/payment-settings.yaml#/PaymentSettingsSingleByMonth'
-
   /v1/payment-verifications:
     $ref: './paths/payment-verifications.yaml#/PaymentVerificationsCollection'
   /v1/payment-verifications/stats:

@@ -85,7 +85,6 @@ public class SecurityConfig {
             .requestMatchers("/v1/subscriptions/**", "/v1/promocodes/**").hasRole("VPN_ADMIN")
             .requestMatchers(
                 "/v1/broadcasts/**",
-                "/v1/payment-settings/**",
                 "/v1/payment-offers/**"
             ).hasRole("VPN_ADMIN")
             .requestMatchers("/v1/payment-verifications/**").hasRole("VPN_ADMIN")
