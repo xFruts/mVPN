@@ -29,8 +29,6 @@ public interface UserRepository
 
   List<User> findAllByRole(UserRole role);
 
-  List<User> findByUserTelegramIdIn(List<Long> ids);
-
   /** Сериализует callback-обработку платежей одного пользователя. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("SELECT user FROM User user WHERE user.id = :id")

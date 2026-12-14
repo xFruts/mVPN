@@ -4,20 +4,19 @@ import { z } from "zod";
 import PaymentDetails from "./component/PaymentDetails.tsx";
 import styles from "./MainSendMessages.module.css";
 import { useState } from "react";
-import { CUSTOM_BANK_VALUE, USER_ROLES } from "@/constant.ts";
-import { Check, SendHorizontal } from 'lucide-react';
+import { CUSTOM_BANK_VALUE } from "@/constant.ts";
+import { Check, SendHorizontal } from "lucide-react";
 import TextMessages from "./component/TextMessages.tsx";
 import PaymentRecipientSelector from "./component/PaymentRecipientSelector.tsx";
 import { schema } from "./component/SchemaSendMessages.tsx";
 import { PaymentOfferService } from "@api/services/paymentOfferService.ts";
+import { BroadcastService } from "@api/services/broadcastService.ts";
 import { paymentOfferMessages } from "@/locales/messages.ts";
 
 type FormData = z.infer<typeof schema>;
 
 export default function MainSendMessages() {
     const [state, setState] = useState<"text" | "payment">("payment");
-    const [target, setTarget] = useState<string>("all");
-    const [plan, setPlan] = useState(false);
     const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
     const [isSending, setIsSending] = useState(false);
     const [sendResult, setSendResult] = useState("");
@@ -25,6 +24,7 @@ export default function MainSendMessages() {
     const form = useForm<FormData>({
         resolver: zodResolver(schema),
         defaultValues: {
+            messageType: "payment",
             message: "",
             price: "",
             phone: "",
@@ -43,12 +43,24 @@ export default function MainSendMessages() {
             return;
         }
 
-        const bankName = data.bank === CUSTOM_BANK_VALUE
-            ? data.customBank.trim()
-            : data.bank.trim();
-
         setIsSending(true);
         try {
+            if (data.messageType === "text") {
+                await BroadcastService.sendBroadcast({
+                    message: data.message.trim(),
+                    targetAudience: "CUSTOM_LIST",
+                    customUserIds: selectedUserIds,
+                });
+                setSendResult(paymentOfferMessages.broadcastQueued.replace(
+                    "{0}",
+                    String(selectedUserIds.length),
+                ));
+                return;
+            }
+
+            const bankName = data.bank === CUSTOM_BANK_VALUE
+                ? data.customBank.trim()
+                : data.bank.trim();
             const result = await PaymentOfferService.createPaymentOffer({
                 userIds: selectedUserIds,
                 amount: Number(data.price),
@@ -68,29 +80,19 @@ export default function MainSendMessages() {
                 .replace("{1}", String(result.messagesSent))
                 .replace("{2}", String(result.failedUserIds.length)));
         } catch {
-            setSendResult(paymentOfferMessages.sendFailed);
+            setSendResult(data.messageType === "text"
+                ? paymentOfferMessages.broadcastFailed
+                : paymentOfferMessages.sendFailed);
         } finally {
             setIsSending(false);
         }
     };
 
-    const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-        if (state !== "payment") {
-            event.preventDefault();
-            setSendResult(paymentOfferMessages.textNotSupported);
-            return;
-        }
-
-        void form.handleSubmit(onSubmit)(event);
+    const changeState = (nextState: "text" | "payment") => {
+        setState(nextState);
+        form.setValue("messageType", nextState);
+        setSendResult("");
     };
-
-    const handleTargetChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setTarget(e.target.value);
-    };
-
-    const handlePlanChange = () => {
-        setPlan(!plan);
-    }
 
 
     return (
@@ -101,92 +103,31 @@ export default function MainSendMessages() {
                 <div className={styles.sendChoice}>
                     <div
                         className={`${styles.textMessages} ${state === "text" ? styles.active : ''}`}
-                        onClick={() => setState("text")}
+                        onClick={() => changeState("text")}
                     >
                         <span>{paymentOfferMessages.textTab}</span>
                     </div>
                     <div
                         className={`${styles.paymentDetails} ${state === "payment" ? styles.active : ''}`}
-                        onClick={() => setState("payment")}
+                        onClick={() => changeState("payment")}
                     >
                         <span>{paymentOfferMessages.paymentTab}</span>
                     </div>
                 </div>
             </div>
             <div>
-                <form onSubmit={handleFormSubmit} className={styles.sendContent}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className={styles.sendContent}>
                     <div className={`${styles.sendMany} ${styles.sendFormColumn}`}>
                         <div className={styles.sendSample}></div>
                         <div className={styles.sendMain}>
                             {state === "text" ? <TextMessages form={form}/> : <PaymentDetails form={form}/>}
                         </div>
-                        {state === "payment" ? (
-                            <PaymentRecipientSelector
-                                selectedUserIds={selectedUserIds}
-                                onSelectedUserIdsChange={setSelectedUserIds}
-                            />
-                        ) : (
-                            <div className={styles.sendRecipients}>
-                                <span>{paymentOfferMessages.recipients}</span>
-                                <div className={styles.Recipients}>
-                                    <label>
-                                        <input
-                                            type="radio"
-                                            name="audience"
-                                            value="all"
-                                            checked={target === "all"}
-                                            onChange={handleTargetChange}
-                                        />
-                                        <span>{paymentOfferMessages.allUsers}</span>
-                                    </label>
-                                    <label>
-                                        <input
-                                            type="radio"
-                                            name="audience"
-                                            value="role"
-                                            checked={target === "role"}
-                                            onChange={handleTargetChange}
-                                        />
-                                        <span>{paymentOfferMessages.byRole}</span>
-                                    </label>
-                                    <label>
-                                        <input
-                                            type="radio"
-                                            name="audience"
-                                            value="ids"
-                                            checked={target === "ids"}
-                                            onChange={handleTargetChange}
-                                        />
-                                        <span>{paymentOfferMessages.specificUsers}</span>
-                                    </label>
-                                </div>
-                                {target === "role" ? (
-                                    <select className={styles.roleRecipients}>
-                                        {USER_ROLES.map((role) => (
-                                            <option key={role}>{role}</option>
-                                        ))}
-                                    </select>
-                                ) : target === "ids" ? (
-                                    <input
-                                        className={styles.roleRecipients}
-                                        type="text"
-                                        placeholder={paymentOfferMessages.enterIds}
-                                    />
-                                ) : null}
-                            </div>
-                        )}
+                        <PaymentRecipientSelector
+                            selectedUserIds={selectedUserIds}
+                            onSelectedUserIdsChange={setSelectedUserIds}
+                        />
                         <div className={styles.sendButton}>
-                            {state === "text" && plan ? (
-                                <input type="datetime-local" />
-                            ) : <div></div>}
                             <div className={styles.sendButtonItem}>
-                                {state === "text" && (
-                                    <button type="button" onClick={handlePlanChange}>
-                                        {plan
-                                            ? paymentOfferMessages.cancelSchedule
-                                            : paymentOfferMessages.schedule}
-                                    </button>
-                                )}
                                 <button
                                     type="submit"
                                     disabled={isSending}
@@ -211,13 +152,7 @@ export default function MainSendMessages() {
                             <div className={styles.sendViewingMain}>
                                 <span>
                                     {paymentOfferMessages.previewTo}: <strong>
-                                        {state === "payment"
-                                            ? selectedUserIds.length
-                                                : target === "all"
-                                                ? paymentOfferMessages.allUsers
-                                                : target === "role"
-                                                    ? paymentOfferMessages.byRole
-                                                    : paymentOfferMessages.specificUsers}
+                                        {selectedUserIds.length}
                                     </strong>
                                 </span>
                                 <div className={styles.sendViewingMessage}>

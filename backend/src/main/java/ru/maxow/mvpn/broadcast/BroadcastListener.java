@@ -35,7 +35,7 @@ public class BroadcastListener {
   public void handleBroadcast(BroadcastRequestDto broadcastRequestDto) {
     if (broadcastRequestDto == null
         || broadcastRequestDto.getMessage() == null
-        || broadcastRequestDto.getMessage().isEmpty()) {
+        || broadcastRequestDto.getMessage().isBlank()) {
       log.warn("Received empty broadcast request");
       return;
     }
@@ -74,7 +74,7 @@ public class BroadcastListener {
         case ADMIN -> userService.getUsersByRole(UserRole.ADMIN);
         case CUSTOM_LIST ->
             (requestDto.getCustomUserIds() != null && !requestDto.getCustomUserIds().isEmpty())
-                ? userService.getUsersByTelegramIds(requestDto.getCustomUserIds())
+                ? userService.getUsersByIds(requestDto.getCustomUserIds())
                 : new ArrayList<>();
       };
     } catch (Exception e) {

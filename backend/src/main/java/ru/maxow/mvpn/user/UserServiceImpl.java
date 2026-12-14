@@ -233,8 +233,8 @@ public class UserServiceImpl implements UserService {
 
   @Override
   @Transactional(readOnly = true)
-  public List<User> getUsersByTelegramIds(List<Long> ids) {
-    return userRepository.findByUserTelegramIdIn(ids);
+  public List<User> getUsersByIds(List<Long> ids) {
+    return userRepository.findAllById(ids);
   }
 
   @Override
