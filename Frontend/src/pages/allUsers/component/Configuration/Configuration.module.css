@@ -19,6 +19,13 @@ body[data-theme="light"] {
     --url-text: #4b5563;
     --footer-bg: #f9fafb80;
     --footer-border: #e5e7eb;
+    --success-color: #15803d;
+    --success-bg: #f0fdf4;
+    --success-border: #bbf7d0;
+    --danger-color: #b91c1c;
+    --danger-bg: #fef2f2;
+    --danger-border: #fecaca;
+    --danger-hover-bg: #fee2e2;
 }
 
 body[data-theme="dark"] {
@@ -42,6 +49,13 @@ body[data-theme="dark"] {
     --url-text: #9ca3af;
     --footer-bg: #0d111780;
     --footer-border: #1f293780;
+    --success-color: #4ade80;
+    --success-bg: #14532d33;
+    --success-border: #22c55e55;
+    --danger-color: #fca5a5;
+    --danger-bg: #7f1d1d33;
+    --danger-border: #ef444466;
+    --danger-hover-bg: #7f1d1d66;
 }
 
 .overlay {
@@ -101,6 +115,50 @@ body[data-theme="dark"] {
     display: flex;
     flex-direction: column;
     gap: 16px;
+}
+
+.successState {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 36px 8px;
+    text-align: center;
+}
+
+.successIcon {
+    display: flex;
+    width: 56px;
+    height: 56px;
+    align-items: center;
+    justify-content: center;
+    color: var(--success-color);
+    background: var(--success-bg);
+    border: 1px solid var(--success-border);
+    border-radius: 50%;
+}
+
+.successState h2 {
+    margin: 4px 0 0;
+    color: var(--text-secondary);
+    font-size: 18px;
+}
+
+.successState p {
+    max-width: 290px;
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.failureMessage {
+    padding: 12px 14px;
+    color: var(--danger-color);
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.45;
 }
 
 .desc {
@@ -229,9 +287,59 @@ body[data-theme="dark"] {
 }
 
 .close {
+    padding: 10px 18px;
+    border-radius: 12px;
+    font: inherit;
+    font-weight: 600;
+}
+
+.actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.rotate {
+    flex: 1;
+    padding: 10px 14px;
+    color: var(--danger-color);
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    border-radius: 12px;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.rotate:hover:not(:disabled) {
+    background: var(--danger-hover-bg);
+}
+
+.rotate:disabled,
+.close:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.done {
     width: 100%;
     padding: 10px 0;
     border-radius: 12px;
+    font: inherit;
+    font-weight: 600;
+}
+
+@media (max-width: 480px) {
+    .actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .close {
+        align-self: flex-end;
+    }
 }
 
 @media (max-width: 768px) {

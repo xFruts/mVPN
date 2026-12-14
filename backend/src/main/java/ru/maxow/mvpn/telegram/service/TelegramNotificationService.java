@@ -143,6 +143,24 @@ public class TelegramNotificationService {
     senderService.sendMessage(user.getUserTelegramId().toString(), message.strip());
   }
 
+  /** Сообщает пользователю об обновлении конфигурации из-за возможной утечки. */
+  public void notifyConfigRotated(
+      Long telegramId,
+      String languageCode,
+      boolean oldAccessRevoked) {
+    if (telegramId == null) {
+      return;
+    }
+    Locale locale = TelegramLocaleResolver.resolveLocaleForLanguageCode(languageCode);
+    String message = messageSource.getMessage(
+        oldAccessRevoked
+            ? "bot.notification.config-rotated"
+            : "bot.notification.config-rotation-partial",
+        null,
+        locale);
+    senderService.sendMessage(telegramId.toString(), message.strip());
+  }
+
   private String buildLocationString(UserDevice device, Locale locale) {
     StringBuilder sb = new StringBuilder();
     if (device.getLastIsp() != null && !device.getLastIsp().isBlank()) {

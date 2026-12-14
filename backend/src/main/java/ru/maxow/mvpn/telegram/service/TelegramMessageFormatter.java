@@ -75,6 +75,14 @@ public class TelegramMessageFormatter {
     return msg("bot.subscription.none", locale).strip();
   }
 
+  public String formatConfigRotated(String subscriptionUrl, Locale locale) {
+    return msg("bot.config.rotated", locale, subscriptionUrl).strip();
+  }
+
+  public String formatConfigRotationPartial(String subscriptionUrl, Locale locale) {
+    return msg("bot.config.rotation-partial", locale, subscriptionUrl).strip();
+  }
+
   public String formatAuthAlready() {
     return formatAuthAlready(DEFAULT_LOCALE);
   }

@@ -52,7 +52,10 @@ public class TelegramSenderService {
   /** Возвращает результат доставки, чтобы администратор мог повторить отправку. */
   public boolean trySendMessage(String chatId, String text, ReplyKeyboard replyMarkup) {
     if (absSender == null) {
-      log.debug("AbsSender не сконфигурирован, пропуск отправки в {}", maskChatId(chatId));
+      log.debug(
+          "AbsSender is not configured; skipping message delivery to {}",
+          maskChatId(chatId)
+      );
       return false;
     }
     SendMessage.SendMessageBuilder builder = SendMessage.builder()

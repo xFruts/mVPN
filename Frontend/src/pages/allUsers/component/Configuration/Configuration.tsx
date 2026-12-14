@@ -3,6 +3,7 @@ import { X, Copy, Check } from "lucide-react";
 import useUsersStore from "@store/useUsersStore.ts";
 import { useEffect, useRef, useState } from "react";
 import { UserService } from "@api/services/userService.ts";
+import { configMessages } from "@/locales/messages.ts";
 
 export default function Configuration({ userId }: { userId: number }) {
     const { setConfiguration } = useUsersStore();
@@ -10,6 +11,8 @@ export default function Configuration({ userId }: { userId: number }) {
     const [code, setCode] = useState<string>("");
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [isRotating, setIsRotating] = useState<boolean>(false);
+    const [rotationStatus, setRotationStatus] = useState<"success" | "failure" | null>(null);
 
     const handleCopy = async (name: "code" | "url") => {
         try {
@@ -28,6 +31,29 @@ export default function Configuration({ userId }: { userId: number }) {
             }, 1000);
         } catch (err) {
             console.error("Ошибка при копировании: ", err);
+        }
+    };
+
+    const handleRotateConfig = async () => {
+        if (!window.confirm(configMessages.rotateConfirm)) {
+            return;
+        }
+
+        setIsRotating(true);
+        setRotationStatus(null);
+        try {
+            await UserService.rotateConfig(userId);
+            setRotationStatus("success");
+        } catch (error) {
+            console.error(error);
+            try {
+                setCode(await UserService.getCodeUser(userId));
+            } catch (refreshError) {
+                console.error(refreshError);
+            }
+            setRotationStatus("failure");
+        } finally {
+            setIsRotating(false);
         }
     };
 
@@ -71,8 +97,21 @@ export default function Configuration({ userId }: { userId: number }) {
                     >
                         Загрузка конфигурации...
                     </div>
+                ) : rotationStatus === "success" ? (
+                    <div className={styles.successState} role="status" aria-live="polite">
+                        <div className={styles.successIcon}>
+                            <Check size={26} />
+                        </div>
+                        <h2>{configMessages.rotateSuccessTitle}</h2>
+                        <p>{configMessages.rotateSuccess}</p>
+                    </div>
                 ) : (
                     <div className={styles.content}>
+                        {rotationStatus === "failure" && (
+                            <div className={styles.failureMessage} role="alert">
+                                {configMessages.rotateFailure}
+                            </div>
+                        )}
                         <div className={styles.desc}>
                             <span className={styles.descHeader}>
                                 ПОЛУЧИТЬ КОНФИГУРАЦИЮ ПО КОДУ ВЕРИФИКАЦИИ
@@ -148,14 +187,35 @@ export default function Configuration({ userId }: { userId: number }) {
                     </div>
                 )}
                 <div className={styles.footer}>
-                    <button
-                        className={`buttonCreate ${styles.close}`}
-                        onClick={() => {
-                            setConfiguration(null);
-                        }}
-                    >
-                        Закрыть
-                    </button>
+                    {rotationStatus === "success" ? (
+                        <button
+                            type="button"
+                            className={`buttonCreate ${styles.done}`}
+                            onClick={() => setConfiguration(null)}
+                        >
+                            {configMessages.done}
+                        </button>
+                    ) : (
+                        <div className={styles.actions}>
+                            <button
+                                type="button"
+                                className={styles.rotate}
+                                onClick={handleRotateConfig}
+                                disabled={isLoading || isRotating}
+                                aria-busy={isRotating}
+                            >
+                                {isRotating ? configMessages.rotating : configMessages.rotate}
+                            </button>
+                            <button
+                                type="button"
+                                className={`buttonCancel ${styles.close}`}
+                                onClick={() => setConfiguration(null)}
+                                disabled={isRotating}
+                            >
+                                {configMessages.close}
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

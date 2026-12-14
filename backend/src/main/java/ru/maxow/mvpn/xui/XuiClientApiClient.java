@@ -2,6 +2,7 @@ package ru.maxow.mvpn.xui;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
@@ -37,8 +38,17 @@ class XuiClientApiClient {
           "/panel/api/clients/get/" + encodedEmail,
           CLIENT_RESPONSE_TYPE
       );
-      if (response == null || !response.success()) {
-        return null;
+      if (response == null) {
+        throw new XuiUnavailableException("Empty client lookup response: " + email);
+      }
+      if (!response.success()) {
+        if (isMissingClient(response.msg())) {
+          return null;
+        }
+        throw new XuiUnavailableException("Failed to get client: " + email);
+      }
+      if (response.obj() == null) {
+        throw new XuiUnavailableException("Client lookup returned no client: " + email);
       }
       return response.obj();
     } catch (RestClientResponseException e) {
@@ -100,6 +110,9 @@ class XuiClientApiClient {
     String encodedEmail = UriUtils.encodePathSegment(email, StandardCharsets.UTF_8);
 
     log.debug("XUI deleteClient: email={}, serverId={}", email, server.getId());
+    if (getClient(restClient, sessionCookie, email) == null) {
+      return;
+    }
 
     try {
       XuiApiResponse<?> response = sendPostRequest(
@@ -112,10 +125,14 @@ class XuiClientApiClient {
         String msg = response != null ? response.msg() : "empty response";
         log.warn("XUI deleteClient failed: serverId={}, email={}, msg={}",
             server.getId(), email, msg);
+        throw new XuiUnavailableException(
+            String.format("Failed to delete client '%s' on XUI server '%s': %s",
+                email, server.getName(), msg));
       }
-    } catch (Exception e) {
-      log.warn("Failed to delete client '{}' on XUI server '{}': {}",
-          email, server.getName(), e.getMessage());
+    } catch (RestClientResponseException e) {
+      throw new XuiUnavailableException(
+          String.format("Failed to delete client '%s' on XUI server '%s'",
+              email, server.getName()), e);
     }
   }
 
@@ -133,18 +150,31 @@ class XuiClientApiClient {
         .body(typeRef);
   }
 
+  private boolean isMissingClient(String message) {
+    if (message == null) {
+      return false;
+    }
+
+    String normalizedMessage = message.toLowerCase(Locale.ROOT);
+    return normalizedMessage.contains("client not found")
+        || normalizedMessage.contains("record not found");
+  }
+
   private XuiApiResponse<?> sendPostRequest(
       RestClient restClient,
       String sessionCookie,
       String uri,
       Object body) {
 
-    return restClient.post()
+    RestClient.RequestBodySpec request = restClient.post()
         .uri(uri)
         .header("Cookie", sessionCookie)
         .contentType(MediaType.APPLICATION_JSON)
-        .accept(MediaType.APPLICATION_JSON)
-        .body(body)
+        .accept(MediaType.APPLICATION_JSON);
+    if (body != null) {
+      request.body(body);
+    }
+    return request
         .retrieve()
         .body(XuiApiResponse.class);
   }

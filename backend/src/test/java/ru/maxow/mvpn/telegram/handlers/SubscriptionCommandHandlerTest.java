@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.OffsetDateTime;
@@ -157,7 +158,28 @@ class SubscriptionCommandHandlerTest {
     assertThat(handler.supports(updateWithText(1L, "📊 My Subscription"))).isTrue();
     assertThat(handler.supports(updateWithCallback(
         1L, 10, TelegramKeyboardFactory.CB_SUBSCRIPTION_BACK))).isTrue();
+    assertThat(handler.supports(updateWithCallback(
+        1L, 10, TelegramKeyboardFactory.CB_CONFIG_ROTATE))).isTrue();
     assertThat(handler.supports(updateWithText(1L, "/other"))).isFalse();
+  }
+
+  @Test
+  @DisplayName("Given rotate callback When handle Then return the new subscription URL")
+  void givenRotateCallbackWhenHandleThenShowNewSubscriptionUrl() {
+    Update update = updateWithCallback(
+        100L, 555, TelegramKeyboardFactory.CB_CONFIG_ROTATE);
+    User user = new User();
+    user.setId(5L);
+    when(userService.findAuthenticatedUser(eq(100L), any())).thenReturn(Optional.of(user));
+    when(userService.rotateSubscriptionConfig(user))
+        .thenReturn("https://sub.example.com/v1/config/new-code");
+
+    List<BotApiMethod<?>> result = handler.handle(update);
+
+    assertThat(result).singleElement().isInstanceOf(EditMessageText.class);
+    EditMessageText edit = (EditMessageText) result.get(0);
+    assertThat(edit.getText()).contains("https://sub.example.com/v1/config/new-code");
+    verify(userService).rotateSubscriptionConfig(user);
   }
 
   private Update updateWithText(Long chatId, String text) {

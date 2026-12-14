@@ -94,7 +94,7 @@ class XuiClientTrafficReader {
         }
       } catch (Exception e) {
         log.debug(
-            "Запасной запрос клиента не удался для email={}: {}",
+            "Fallback client lookup failed for email={}: {}",
             clientEmail, e.getMessage()
         );
       }
@@ -102,7 +102,7 @@ class XuiClientTrafficReader {
 
     if (traffic == null) {
       log.warn(
-          "Клиент не найден в 3X-UI при запросе трафика. serverId={}, email={}",
+          "Client not found in 3X-UI while fetching traffic. serverId={}, email={}",
           server.getId(), clientEmail
       );
       return XuiClientTraffic.zero(clientEmail);
@@ -131,11 +131,11 @@ class XuiClientTrafficReader {
       }
       return parseTrafficNode(response.obj(), clientEmail);
     } catch (RestClientResponseException e) {
-      log.debug("Эндпоинт {} вернул ошибку {}: {}", uri, e.getStatusCode(),
+      log.debug("Endpoint {} returned error {}: {}", uri, e.getStatusCode(),
           e.getResponseBodyAsString());
       return null;
     } catch (Exception e) {
-      log.debug("Запрос к {} завершился ошибкой: {}", uri, e.getMessage());
+      log.debug("Request to {} failed: {}", uri, e.getMessage());
       return null;
     }
   }
@@ -155,7 +155,7 @@ class XuiClientTrafficReader {
         return parseTrafficNode(parsed, clientEmail);
       } catch (Exception ignored) {
         log.debug(
-            "Не удалось распарсить текстовый ответ трафика: {}",
+            "Failed to parse text traffic response: {}",
             text
         );
         return null;

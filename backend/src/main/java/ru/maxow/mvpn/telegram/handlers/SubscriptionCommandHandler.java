@@ -22,6 +22,7 @@ import ru.maxow.mvpn.telegram.service.TelegramUserService;
 import ru.maxow.mvpn.telegram.util.TelegramConstants;
 import ru.maxow.mvpn.telegram.util.TelegramUpdateUtils;
 import ru.maxow.mvpn.user.User;
+import ru.maxow.mvpn.util.exception.XuiUnavailableException;
 
 /**
  * Обработчик команд просмотра статуса подписки и остатка трафика (/status).
@@ -43,7 +44,8 @@ public class SubscriptionCommandHandler implements CommandHandler {
     }
     if (update.hasCallbackQuery()) {
       String data = update.getCallbackQuery().getData();
-      return TelegramKeyboardFactory.CB_SUBSCRIPTION_BACK.equals(data);
+      return TelegramKeyboardFactory.CB_SUBSCRIPTION_BACK.equals(data)
+          || TelegramKeyboardFactory.CB_CONFIG_ROTATE.equals(data);
     }
     if (!update.hasMessage() || !update.getMessage().hasText()) {
       return false;
@@ -78,6 +80,11 @@ public class SubscriptionCommandHandler implements CommandHandler {
     }
 
     User user = userOpt.get();
+    if (isCallback
+        && TelegramKeyboardFactory.CB_CONFIG_ROTATE.equals(update.getCallbackQuery().getData())) {
+      return List.of(handleConfigRotation(chatId, messageId, user, locale));
+    }
+
     Optional<Subscription> subOpt = userService.findLatestSubscription(user);
     if (subOpt.isEmpty()) {
       return List.of(buildResponse(
@@ -98,6 +105,30 @@ public class SubscriptionCommandHandler implements CommandHandler {
     InlineKeyboardMarkup keyboard = keyboardFactory.buildSubscriptionInlineKeyboard(locale);
 
     return List.of(buildResponse(chatId, messageId, isCallback, responseText, keyboard));
+  }
+
+  private BotApiMethod<?> handleConfigRotation(
+      Long chatId,
+      Integer messageId,
+      User user,
+      Locale locale) {
+    try {
+      String url = userService.rotateSubscriptionConfig(user);
+      return buildResponse(
+          chatId,
+          messageId,
+          true,
+          messageFormatter.formatConfigRotated(url, locale),
+          keyboardFactory.buildSubscriptionInlineKeyboard(locale));
+    } catch (XuiUnavailableException e) {
+      String url = userService.getSubscriptionUrl(user.getId());
+      return buildResponse(
+          chatId,
+          messageId,
+          true,
+          messageFormatter.formatConfigRotationPartial(url, locale),
+          keyboardFactory.buildSubscriptionInlineKeyboard(locale));
+    }
   }
 
   private BotApiMethod<?> buildResponse(

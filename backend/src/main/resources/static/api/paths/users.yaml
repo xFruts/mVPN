@@ -235,3 +235,28 @@ UserVerificationCode:
         $ref: '../components/responses/error/Forbidden.yaml'
       '404':
         $ref: '../components/responses/error/NotFound.yaml'
+
+# URL: /v1/users/{userId}/config/rotate
+UserConfigRotation:
+  post:
+    operationId: rotateUserConfig
+    summary: Обновить ссылку и UUID конфигурации пользователя
+    tags: [Users]
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    responses:
+      '204':
+        description: Ссылка и UUID обновлены, старые клиенты отозваны
+      401:
+        $ref: '../components/responses/error/Unauthorized.yaml'
+      403:
+        $ref: '../components/responses/error/Forbidden.yaml'
+      '404':
+        $ref: '../components/responses/error/NotFound.yaml'
+      '503':
+        $ref: '../components/responses/error/ServiceTemporarilyUnavailable.yaml'
