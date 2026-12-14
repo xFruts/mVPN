@@ -77,6 +77,16 @@ class XuiPanelServiceImpl implements XuiPanelService {
   }
 
   @Override
+  public void deleteClient(Server server, String clientEmail) {
+    executeWithHandling(server, "delete client", () -> {
+      RestClient restClient = sessionClient.buildPanelClient(server);
+      String sessionCookie = sessionClient.login(restClient, server);
+      clientProvisioner.deleteClient(restClient, sessionCookie, clientEmail, server);
+      return null;
+    });
+  }
+
+  @Override
   public XuiClientTraffic getClientTraffic(Server server, String clientEmail) {
     return executeWithHandling(server, "get client traffic", () -> {
       RestClient restClient = sessionClient.buildPanelClient(server);

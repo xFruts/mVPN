@@ -30,6 +30,7 @@ import ru.maxow.mvpn.subscription.traffic.SubscriptionTrafficState;
 import ru.maxow.mvpn.subscription.traffic.SubscriptionTrafficStateService;
 import ru.maxow.mvpn.telegram.model.UserDeviceRecord;
 import ru.maxow.mvpn.telegram.model.UserDevicesSummary;
+import ru.maxow.mvpn.user.ConfigCredentialRotationService;
 import ru.maxow.mvpn.user.User;
 import ru.maxow.mvpn.user.UserService;
 import ru.maxow.mvpn.xui.XuiPanelService;
@@ -51,6 +52,7 @@ public class TelegramUserService {
   final SubscriptionTrafficStateService trafficStateService;
   final ServerRepository serverRepository;
   final XuiPanelService xuiPanelService;
+  final ConfigCredentialRotationService configCredentialRotationService;
 
   @Autowired(required = false)
   @Setter
@@ -212,18 +214,34 @@ public class TelegramUserService {
     if (user == null || user.getVerificationCode() == null) {
       return "";
     }
+    return buildSubscriptionUrl(user.getVerificationCode());
+  }
+
+  public String buildSubscriptionUrl(UUID verificationCode) {
+    if (verificationCode == null) {
+      return "";
+    }
     if (subscriptionBaseUrl != null && !subscriptionBaseUrl.isBlank()) {
-      return buildConfigUrl(subscriptionBaseUrl, user.getVerificationCode());
+      return buildConfigUrl(subscriptionBaseUrl, verificationCode);
     }
     if (apiDomain != null && !apiDomain.isBlank()) {
       String trimmed = apiDomain.replaceAll("^https?://", "").replaceAll("/+$", "");
-      return buildConfigUrl("https://" + trimmed, user.getVerificationCode());
+      return buildConfigUrl("https://" + trimmed, verificationCode);
     }
     if (profileWebPageUrl != null && !profileWebPageUrl.isBlank()
         && !profileWebPageUrl.contains("t.me/")) {
-      return buildConfigUrl(profileWebPageUrl, user.getVerificationCode());
+      return buildConfigUrl(profileWebPageUrl, verificationCode);
     }
-    return buildConfigUrl("https://" + DEFAULT_API_DOMAIN, user.getVerificationCode());
+    return buildConfigUrl("https://" + DEFAULT_API_DOMAIN, verificationCode);
+  }
+
+  public String rotateSubscriptionConfig(User user) {
+    configCredentialRotationService.rotateForTelegram(user.getId());
+    return getSubscriptionUrl(user.getId());
+  }
+
+  public String getSubscriptionUrl(Long userId) {
+    return buildSubscriptionUrl(userService.getUserVerificationCode(userId));
   }
 
   private String buildConfigUrl(String baseUrl, UUID verificationCode) {

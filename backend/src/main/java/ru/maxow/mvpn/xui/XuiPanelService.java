@@ -36,6 +36,9 @@ public interface XuiPanelService {
    */
   void createOrUpdateClient(Server server, User user, Subscription subscription);
 
+  /** Отзывает клиент пользователя на указанной панели 3X-UI. */
+  void deleteClient(Server server, String clientEmail);
+
   /**
    * Возвращает трафик клиента по email.
    *

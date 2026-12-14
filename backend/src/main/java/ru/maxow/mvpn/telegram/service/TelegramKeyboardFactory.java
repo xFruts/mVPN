@@ -39,6 +39,7 @@ public class TelegramKeyboardFactory {
   public static final String CB_DEVICES = "user_devices";
   public static final String CB_REFRESH_DEVICES = "refresh_devices";
   public static final String CB_SUBSCRIPTION_BACK = "subscription_back";
+  public static final String CB_CONFIG_ROTATE = "config_rotate";
   public static final String CB_PAYMENT_REPORT_PREFIX = "payment_report:";
 
   MessageSource messageSource;
@@ -148,9 +149,13 @@ public class TelegramKeyboardFactory {
         .text(devicesText)
         .callbackData(CB_DEVICES)
         .build();
+    InlineKeyboardButton rotateConfigBtn = InlineKeyboardButton.builder()
+        .text(getMessage("bot.btn.config.rotate", target))
+        .callbackData(CB_CONFIG_ROTATE)
+        .build();
 
     return InlineKeyboardMarkup.builder()
-        .keyboard(List.of(List.of(devicesBtn)))
+        .keyboard(List.of(List.of(devicesBtn), List.of(rotateConfigBtn)))
         .build();
   }
 

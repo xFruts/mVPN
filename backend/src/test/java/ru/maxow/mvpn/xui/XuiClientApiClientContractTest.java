@@ -1,21 +1,25 @@
 package ru.maxow.mvpn.xui;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import ru.maxow.mvpn.server.Server;
+import ru.maxow.mvpn.util.exception.XuiUnavailableException;
 import ru.maxow.mvpn.xui.dto.XuiClientDto;
 
 @DisplayName("XuiClientApiClient - HTTP Contract & Serialization Tests")
@@ -166,6 +170,118 @@ class XuiClientApiClientContractTest {
     assertThat(result.traffic()).isNotNull();
     assertThat(result.traffic().up()).isEqualTo(1024L);
     assertThat(result.traffic().down()).isEqualTo(2048L);
+    mockServer.verify();
+  }
+
+  @Test
+  @DisplayName("deleteClient: удаляет найденного клиента")
+  void shouldDeleteExistingClient() {
+    mockServer.expect(requestTo(
+            "https://10.0.0.1:2053/panel/api/clients/get/test_testovich"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess("""
+            {"success":true,"obj":{"id":"uuid-123","email":"test_testovich"}}
+            """, MediaType.APPLICATION_JSON));
+    mockServer.expect(requestTo(
+            "https://10.0.0.1:2053/panel/api/clients/del/test_testovich"))
+        .andExpect(method(HttpMethod.POST))
+        .andRespond(withSuccess("{\"success\":true,\"msg\":\"Client deleted\"}",
+            MediaType.APPLICATION_JSON));
+
+    clientApiClient.deleteClient(restClient, "session=valid-cookie", "test_testovich", server);
+
+    mockServer.verify();
+  }
+
+  @Test
+  @DisplayName("deleteClient: отсутствующий клиент уже считается отозванным")
+  void shouldTreatMissingClientAsAlreadyDeleted() {
+    mockServer.expect(requestTo(
+            "https://10.0.0.1:2053/panel/api/clients/get/test_testovich"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+    clientApiClient.deleteClient(restClient, "session=valid-cookie", "test_testovich", server);
+
+    mockServer.verify();
+  }
+
+  @Test
+  @DisplayName("deleteClient: reports a panel rejection")
+  void shouldReportDeleteFailure() {
+    mockServer.expect(requestTo(
+            "https://10.0.0.1:2053/panel/api/clients/get/test_testovich"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess("""
+            {"success":true,"obj":{"id":"uuid-123","email":"test_testovich"}}
+            """, MediaType.APPLICATION_JSON));
+    mockServer.expect(requestTo(
+            "https://10.0.0.1:2053/panel/api/clients/del/test_testovich"))
+        .andExpect(method(HttpMethod.POST))
+        .andRespond(withSuccess("{\"success\":false,\"msg\":\"permission denied\"}",
+            MediaType.APPLICATION_JSON));
+
+    assertThatThrownBy(() -> clientApiClient.deleteClient(
+        restClient, "session=valid-cookie", "test_testovich", server))
+        .isInstanceOf(XuiUnavailableException.class)
+        .hasMessageContaining("permission denied");
+
+    mockServer.verify();
+  }
+
+  @Test
+  @DisplayName("deleteClient: does not treat DELETE 404 as a successful revoke")
+  void shouldRejectDeleteEndpointNotFound() {
+    mockServer.expect(requestTo(
+            "https://10.0.0.1:2053/panel/api/clients/get/test_testovich"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess("""
+            {"success":true,"obj":{"id":"uuid-123","email":"test_testovich"}}
+            """, MediaType.APPLICATION_JSON));
+    mockServer.expect(requestTo(
+            "https://10.0.0.1:2053/panel/api/clients/del/test_testovich"))
+        .andExpect(method(HttpMethod.POST))
+        .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+    assertThatThrownBy(() -> clientApiClient.deleteClient(
+        restClient, "session=valid-cookie", "test_testovich", server))
+        .isInstanceOf(XuiUnavailableException.class)
+        .hasMessageContaining("Failed to delete client");
+
+    mockServer.verify();
+  }
+
+  @Test
+  @DisplayName("getClient: reports panel errors instead of treating them as a missing client")
+  void shouldRejectFailedClientLookup() {
+    mockServer.expect(requestTo(
+            "https://10.0.0.1:2053/panel/api/clients/get/test_testovich"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess("""
+            {"success":false,"msg":"authentication failed"}
+            """, MediaType.APPLICATION_JSON));
+
+    assertThatThrownBy(() -> clientApiClient.getClient(
+        restClient, "session=invalid-cookie", "test_testovich"))
+        .isInstanceOf(XuiUnavailableException.class)
+        .hasMessageContaining("Failed to get client");
+
+    mockServer.verify();
+  }
+
+  @Test
+  @DisplayName("getClient: treats an empty successful response as an error")
+  void shouldRejectEmptyClientLookupResponse() {
+    mockServer.expect(requestTo(
+            "https://10.0.0.1:2053/panel/api/clients/get/test_testovich"))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess("", MediaType.APPLICATION_JSON));
+
+    assertThatThrownBy(() -> clientApiClient.getClient(
+        restClient, "session=valid-cookie", "test_testovich"))
+        .isInstanceOf(XuiUnavailableException.class)
+        .hasMessageContaining("Empty client lookup response");
+
     mockServer.verify();
   }
 }

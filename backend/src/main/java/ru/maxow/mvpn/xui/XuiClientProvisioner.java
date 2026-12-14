@@ -50,6 +50,14 @@ public class XuiClientProvisioner {
     upsertClientInternal(restClient, sessionCookie, server, user, subscription, enable);
   }
 
+  public void deleteClient(
+      RestClient restClient,
+      String sessionCookie,
+      String clientEmail,
+      Server server) {
+    clientApiClient.deleteClient(restClient, sessionCookie, clientEmail, server);
+  }
+
   private void upsertClientInternal(
       RestClient restClient,
       String sessionCookie,

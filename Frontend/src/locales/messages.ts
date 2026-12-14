@@ -87,3 +87,11 @@ export const paymentOfferMessages = {
     textInputPlaceholder: getMessage("payment.offer.textInputPlaceholder"),
     textNotSupported: getMessage("payment.offer.textNotSupported"),
 };
+
+export const configMessages = {
+    rotate: getMessage("user.config.rotate"),
+    rotating: getMessage("user.config.rotating"),
+    rotateConfirm: getMessage("user.config.rotateConfirm"),
+    rotateSuccess: getMessage("user.config.rotateSuccess"),
+    rotateFailure: getMessage("user.config.rotateFailure"),
+};

@@ -73,4 +73,8 @@ export const UserService = {
         );
         return response.data;
     },
+
+    async rotateConfig(id: number): Promise<void> {
+        await apiClient.post<void>(url + `/${id}/config/rotate`);
+    },
 };

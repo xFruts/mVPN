@@ -23,6 +23,7 @@ import ru.maxow.mvpn.subscription.SubscriptionRepository;
 import ru.maxow.mvpn.subscription.traffic.SubscriptionTrafficState;
 import ru.maxow.mvpn.subscription.traffic.SubscriptionTrafficStateService;
 import ru.maxow.mvpn.tariff.Tariff;
+import ru.maxow.mvpn.user.ConfigCredentialRotationService;
 import ru.maxow.mvpn.user.User;
 import ru.maxow.mvpn.user.UserService;
 import ru.maxow.mvpn.xui.XuiPanelService;
@@ -46,6 +47,9 @@ class TelegramUserServiceTest {
   @Mock
   private XuiPanelService xuiPanelService;
 
+  @Mock
+  private ConfigCredentialRotationService configCredentialRotationService;
+
   private TelegramUserService telegramUserService;
 
   @BeforeEach
@@ -55,7 +59,8 @@ class TelegramUserServiceTest {
         subscriptionRepository,
         trafficStateService,
         serverRepository,
-        xuiPanelService
+        xuiPanelService,
+        configCredentialRotationService
     );
     telegramUserService.setSubscriptionBaseUrl("https://sub.example.com");
   }
@@ -70,6 +75,20 @@ class TelegramUserServiceTest {
     Optional<User> result = telegramUserService.findAuthenticatedUser(12345L);
 
     assertThat(result).contains(user);
+  }
+
+  @Test
+  @DisplayName("rotateSubscriptionConfig returns the new subscription URL")
+  void shouldReturnRotatedSubscriptionUrl() {
+    User user = new User();
+    user.setId(8L);
+    UUID newCode = UUID.randomUUID();
+    when(userService.getUserVerificationCode(8L)).thenReturn(newCode);
+
+    String url = telegramUserService.rotateSubscriptionConfig(user);
+
+    assertThat(url).isEqualTo("https://sub.example.com/v1/config/" + newCode);
+    verify(configCredentialRotationService).rotateForTelegram(8L);
   }
 
   @Test

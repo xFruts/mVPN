@@ -75,6 +75,8 @@ paths:
     $ref: './paths/users.yaml#/UserRoleUpdate'
   /v1/users/{userId}/code:
     $ref: './paths/users.yaml#/UserVerificationCode'
+  /v1/users/{userId}/config/rotate:
+    $ref: './paths/users.yaml#/UserConfigRotation'
 
   /v1/config/{verificationCode}:
     $ref: './paths/config.yaml#/ConfigByVerificationCode'

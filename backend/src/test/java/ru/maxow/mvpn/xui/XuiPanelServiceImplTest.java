@@ -121,6 +121,18 @@ class XuiPanelServiceImplTest {
   }
 
   @Test
+  @DisplayName("deleteClient: успешно делегирует в clientProvisioner")
+  void shouldDelegateDeleteClient() {
+    Server server = testServer();
+    when(sessionClient.login(eq(restClient), eq(server))).thenReturn("session=ok");
+
+    service.deleteClient(server, "test-user");
+
+    verify(clientProvisioner)
+        .deleteClient(restClient, "session=ok", "test-user", server);
+  }
+
+  @Test
   @DisplayName("getClientTraffic: успешно возвращает трафик")
   void shouldReturnClientTraffic() {
     Server server = testServer();

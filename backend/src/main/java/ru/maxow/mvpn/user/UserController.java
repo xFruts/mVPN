@@ -22,6 +22,7 @@ import ru.maxow.mvpn.model.UserResponseDto;
 public class UserController implements UsersApi {
 
   UserService userService;
+  ConfigCredentialRotationService configCredentialRotationService;
 
   @Override
   public PageListUserDto getUsers(Integer page, Integer size, List<String> sort,
@@ -66,5 +67,10 @@ public class UserController implements UsersApi {
   @Override
   public UUID getUserVerificationCode(Long userId) {
     return userService.getUserVerificationCode(userId);
+  }
+
+  @Override
+  public void rotateUserConfig(Long userId) {
+    configCredentialRotationService.rotateForAdmin(userId);
   }
 }
