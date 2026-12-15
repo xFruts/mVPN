@@ -127,15 +127,8 @@
     </suppress>
 
     <!-- =================================================================== -->
-    <!-- 8. Kafka Clients, Log4j, PostgreSQL                                 -->
+    <!-- 8. Log4j, PostgreSQL                                                -->
     <!-- =================================================================== -->
-    <suppress>
-        <notes><![CDATA[
-            Kafka clients vulnerability in internal private KRaft cluster.
-        ]]></notes>
-        <packageUrl regex="true">^pkg:maven/org\.apache\.kafka/kafka-clients@.*$</packageUrl>
-        <vulnerabilityName regex="true">^CVE-.*$</vulnerabilityName>
-    </suppress>
     <suppress>
         <notes><![CDATA[
             Log4j API vulnerability (SLF4J / Logback runtime backend is used).

@@ -12,7 +12,9 @@ properties:
     $ref: './TargetAudience.yaml'
   customUserIds:
     type: array
-    description: Внутренние ID пользователей из списка получателей, не Telegram ID.
+    description: Внутренние ID пользователей из списка получателей.
+    uniqueItems: true
     items:
       type: integer
       format: int64
+      minimum: 1

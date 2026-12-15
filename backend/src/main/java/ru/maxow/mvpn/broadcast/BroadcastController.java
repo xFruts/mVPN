@@ -6,6 +6,7 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.web.bind.annotation.RestController;
 import ru.maxow.mvpn.api.BroadcastsApi;
 import ru.maxow.mvpn.model.BroadcastRequestDto;
+import ru.maxow.mvpn.model.BroadcastResponseDto;
 
 @RestController
 @RequiredArgsConstructor
@@ -15,7 +16,7 @@ public class BroadcastController implements BroadcastsApi {
   BroadcastService broadcastService;
 
   @Override
-  public void sendBroadcast(BroadcastRequestDto broadcastRequestDto) {
-    broadcastService.sendBroadcast(broadcastRequestDto);
+  public BroadcastResponseDto sendBroadcast(BroadcastRequestDto broadcastRequestDto) {
+    return broadcastService.sendBroadcast(broadcastRequestDto);
   }
 }

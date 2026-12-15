@@ -34,14 +34,12 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import ru.maxow.mvpn.minio.MinioService;
-import ru.maxow.mvpn.model.BroadcastRequestDto;
 
 /**
  * Контрактные тесты валидации миграций Liquibase и соответствия схеме JPA.
@@ -87,9 +85,6 @@ class LiquibaseSchemaValidationTest {
 
   @MockitoBean
   private JwtDecoder jwtDecoder;
-
-  @MockitoBean
-  private KafkaTemplate<String, BroadcastRequestDto> kafkaTemplate;
 
   @Autowired
   private DataSource dataSource;

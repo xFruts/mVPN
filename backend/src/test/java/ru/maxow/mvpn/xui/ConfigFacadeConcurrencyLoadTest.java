@@ -23,13 +23,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import ru.maxow.mvpn.minio.MinioService;
-import ru.maxow.mvpn.model.BroadcastRequestDto;
 import ru.maxow.mvpn.model.ServerStatus;
 import ru.maxow.mvpn.model.SubscriptionStatus;
 import ru.maxow.mvpn.model.UserRole;
@@ -84,9 +82,6 @@ class ConfigFacadeConcurrencyLoadTest {
 
   @MockitoBean
   private JwtDecoder jwtDecoder;
-
-  @MockitoBean
-  private KafkaTemplate<String, BroadcastRequestDto> kafkaTemplate;
 
   private UUID verificationCode;
 
