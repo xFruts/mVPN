@@ -258,6 +258,16 @@
     margin: 0 10px 12px;
 }
 
+.sendFailureList {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    color: var(--send-error);
+}
+
+.sendFailureList li + li {
+    margin-top: 4px;
+}
+
 .sendStats {
     display: flex;
     flex-direction: column;

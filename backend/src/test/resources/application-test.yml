@@ -21,9 +21,6 @@ spring:
     console:
       enabled: false
 
-  kafka:
-    bootstrap-servers: localhost:9092
-
   security:
     oauth2:
       client:
@@ -46,12 +43,6 @@ minio:
 app:
   keycloak:
     client-id: test-client
-  kafka:
-    topics:
-      broadcast: test-broadcast-topic
-    groups:
-      broadcast: test-broadcast-group
-
 vpn:
   config:
     profile-title: test-vpn

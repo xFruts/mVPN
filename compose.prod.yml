@@ -55,7 +55,6 @@ services:
       MINIO_ACCESS_SECRET: ${MINIO_SECRET_KEY}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
       MINIO_BUCKET_NAME: vpn-configs
-      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
       KEYCLOAK_URL: ${KEYCLOAK_URL}
@@ -76,8 +75,6 @@ services:
       db:
         condition: service_healthy
       minio:
-        condition: service_healthy
-      kafka:
         condition: service_healthy
     restart: always
     networks:
@@ -151,30 +148,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-
-  kafka:
-    image: confluentinc/cp-kafka:7.6.1
-    restart: always
-    environment:
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_NODE_ID: 1
-      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
-      KAFKA_LISTENERS: PLAINTEXT://kafka:29092,CONTROLLER://kafka:29093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
-      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-    networks:
-      - internal
-    healthcheck:
-      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server kafka:29092 >/dev/null 2>&1 || exit 1"]
-      interval: 10s
-      timeout: 10s
-      retries: 20
 
   prometheus:
     image: prom/prometheus:v3.1.0

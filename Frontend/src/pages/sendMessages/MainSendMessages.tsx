@@ -10,7 +10,10 @@ import TextMessages from "./component/TextMessages.tsx";
 import PaymentRecipientSelector from "./component/PaymentRecipientSelector.tsx";
 import { schema } from "./component/SchemaSendMessages.tsx";
 import { PaymentOfferService } from "@api/services/paymentOfferService.ts";
-import { BroadcastService } from "@api/services/broadcastService.ts";
+import {
+    BroadcastService,
+    type BroadcastFailure,
+} from "@api/services/broadcastService.ts";
 import { paymentOfferMessages } from "@/locales/messages.ts";
 
 type FormData = z.infer<typeof schema>;
@@ -20,6 +23,7 @@ export default function MainSendMessages() {
     const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
     const [isSending, setIsSending] = useState(false);
     const [sendResult, setSendResult] = useState("");
+    const [broadcastFailures, setBroadcastFailures] = useState<BroadcastFailure[]>([]);
 
     const form = useForm<FormData>({
         resolver: zodResolver(schema),
@@ -38,6 +42,7 @@ export default function MainSendMessages() {
 
     const onSubmit = async (data: FormData) => {
         setSendResult("");
+        setBroadcastFailures([]);
         if (selectedUserIds.length === 0) {
             setSendResult(paymentOfferMessages.selectRecipientsFirst);
             return;
@@ -46,15 +51,19 @@ export default function MainSendMessages() {
         setIsSending(true);
         try {
             if (data.messageType === "text") {
-                await BroadcastService.sendBroadcast({
+                const result = await BroadcastService.sendBroadcast({
                     message: data.message.trim(),
                     targetAudience: "CUSTOM_LIST",
                     customUserIds: selectedUserIds,
                 });
-                setSendResult(paymentOfferMessages.broadcastQueued.replace(
-                    "{0}",
-                    String(selectedUserIds.length),
+                setBroadcastFailures(result.failedRecipients);
+                setSelectedUserIds(result.failedRecipients.flatMap((failure) =>
+                    failure.userId === null ? [] : [failure.userId],
                 ));
+                setSendResult(paymentOfferMessages.broadcastReport
+                    .replace("{0}", String(result.recipientsCount))
+                    .replace("{1}", String(result.messagesSent))
+                    .replace("{2}", String(result.messagesFailed)));
                 return;
             }
 
@@ -92,6 +101,7 @@ export default function MainSendMessages() {
         setState(nextState);
         form.setValue("messageType", nextState);
         setSendResult("");
+        setBroadcastFailures([]);
     };
 
 
@@ -142,7 +152,28 @@ export default function MainSendMessages() {
                                 </button>
                             </div>
                         </div>
-                        {sendResult && <span className={styles.sendResult}>{sendResult}</span>}
+                        {sendResult && (
+                            <div className={styles.sendResult} role="status" aria-live="polite">
+                                <span>{sendResult}</span>
+                                {broadcastFailures.length > 0 && (
+                                    <ul className={styles.sendFailureList}>
+                                        {broadcastFailures.map((failure) => (
+                                            <li
+                                                key={`${failure.userId ?? "unknown"}-${failure.failureReason}`}
+                                            >
+                                                <strong>
+                                                    {failure.fullName
+                                                        ?? `${paymentOfferMessages.unknownUser} (${paymentOfferMessages.userId}: ${failure.userId})`}
+                                                </strong>
+                                                {failure.telegramUsername
+                                                    && ` (@${failure.telegramUsername})`}
+                                                {`: ${paymentOfferMessages.broadcastFailureReasons[failure.failureReason]}`}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+                        )}
                     </div>
                     <div className={`${styles.sendMany} ${styles.sendPreviewColumn}`}>
                         <div className={styles.sendViewing}>

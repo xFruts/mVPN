@@ -1,0 +1,24 @@
+type: object
+required:
+  - recipientsCount
+  - messagesSent
+  - messagesFailed
+  - failedRecipients
+properties:
+  recipientsCount:
+    type: integer
+    minimum: 0
+    description: Количество выбранных адресатов, включая не найденные ID пользователей.
+  messagesSent:
+    type: integer
+    minimum: 0
+    description: Сообщения, принятые Telegram API; это не подтверждает их прочтение.
+  messagesFailed:
+    type: integer
+    minimum: 0
+    description: Количество адресатов в failedRecipients.
+  failedRecipients:
+    type: array
+    description: Адресаты, которым сообщение не удалось отправить, и причина.
+    items:
+      $ref: './BroadcastFailureDto.yaml'

@@ -26,24 +26,6 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
 
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-    consumer:
-      group-id: ${KAFKA_CONSUMER_GROUP_ID:mVPN-group}
-      auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
-      properties:
-        spring:
-          json:
-            trusted.packages: ru.maxow.mvpn.model
-            value.default.type: ru.maxow.mvpn.model.BroadcastRequestDto
-    template:
-      default-topic: ${KAFKA_DEFAULT_TOPIC:mVPN-topic}
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-
   security:
     oauth2:
       client:
@@ -74,11 +56,6 @@ app:
   http-client:
     connect-timeout-ms: 5000
     read-timeout-ms: 8000
-  kafka:
-    topics:
-      broadcast: ${KAFKA_BROADCAST_TOPIC:broadcast-requests}
-    groups:
-      broadcast: ${KAFKA_BROADCAST_GROUP:broadcast-group}
   keycloak:
     client-id: mVPN
   cors:

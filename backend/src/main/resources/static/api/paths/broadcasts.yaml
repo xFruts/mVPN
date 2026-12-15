@@ -10,8 +10,14 @@ post:
         schema:
           $ref: '../components/schemas/broadcasts/BroadcastRequestDto.yaml'
   responses:
-    202:
-      description: Рассылка принята
+    '200':
+      description: Итог синхронной отправки сообщений
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/broadcasts/BroadcastResponseDto.yaml'
+    '400':
+      $ref: '../components/responses/error/BadRequest.yaml'
     401:
       $ref: '../components/responses/error/Unauthorized.yaml'
     403:

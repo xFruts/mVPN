@@ -1,0 +1,25 @@
+type: object
+required:
+  - failureReason
+properties:
+  userId:
+    type: integer
+    format: int64
+    nullable: true
+  fullName:
+    type: string
+    nullable: true
+  telegramUsername:
+    type: string
+    nullable: true
+  telegramId:
+    type: integer
+    format: int64
+    nullable: true
+  failureReason:
+    type: string
+    enum:
+      - USER_NOT_FOUND
+      - TELEGRAM_ID_NOT_LINKED
+      - TELEGRAM_DELIVERY_FAILED
+      - DELIVERY_INTERRUPTED
