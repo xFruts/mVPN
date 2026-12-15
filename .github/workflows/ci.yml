@@ -64,6 +64,11 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    env:
+      MAVEN_OPTS: >-
+        -Daether.transport.http.retryHandler.count=5
+        -Daether.transport.http.retryHandler.interval=10000
+        -Daether.transport.http.retryHandler.intervalMax=60000
     permissions:
       contents: read
     defaults:
@@ -84,8 +89,23 @@ jobs:
       - name: Ensure Maven wrapper is executable
         run: if [ -f "./mvnw" ]; then chmod +x ./mvnw; fi
 
+      - name: Cache OWASP NVD database
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: owasp-nvd-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            owasp-nvd-${{ runner.os }}-
+
       - name: Maven verify (baseline gate)
-        run: ./mvnw -B -ntp -DskipITs=true -DskipSecurityScan=true -Dspring.profiles.active=test verify
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          NVD_KEY_ARGS=()
+          if [ -n "$NVD_API_KEY" ]; then
+            NVD_KEY_ARGS+=("-DnvdApiKey=$NVD_API_KEY")
+          fi
+          ./mvnw -B -ntp -Pci -Dspring.profiles.active=test "${NVD_KEY_ARGS[@]}" verify
 
       - name: Publish Coverage to Step Summary
         if: always()
@@ -197,11 +217,20 @@ jobs:
           echo "frontend-lint-build: ${{ needs.frontend-lint-build.result }}"
           echo "docker-smoke: ${{ needs.docker-smoke.result }}"
 
-          if [ "${{ needs.backend-verify.result }}" == "failure" ] || \
-             [ "${{ needs.frontend-lint-build.result }}" == "failure" ] || \
-             [ "${{ needs.docker-smoke.result }}" == "failure" ]; then
-            echo "❌ One or more required CI gates failed!"
+          if [ "${{ needs.changes.result }}" != "success" ]; then
+            echo "❌ Change detection failed or was cancelled!"
             exit 1
           fi
+
+          for result in \
+            "${{ needs.backend-verify.result }}" \
+            "${{ needs.frontend-lint-build.result }}" \
+            "${{ needs.docker-smoke.result }}"
+          do
+            if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
+              echo "❌ One or more required CI gates failed or were cancelled!"
+              exit 1
+            fi
+          done
 
           echo "✅ All required CI gates passed or were selectively skipped."

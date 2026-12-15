@@ -234,12 +234,21 @@ jobs:
           echo "codeql-frontend: ${{ needs.codeql-frontend.result }}"
           echo "backend-dependency-check: ${{ needs.backend-dependency-check.result }}"
 
-          if [ "${{ needs.secret-scan.result }}" == "failure" ] || \
-             [ "${{ needs.codeql-backend.result }}" == "failure" ] || \
-             [ "${{ needs.codeql-frontend.result }}" == "failure" ] || \
-             [ "${{ needs.backend-dependency-check.result }}" == "failure" ]; then
-            echo "❌ One or more required Security gates failed!"
+          if [ "${{ needs.changes.result }}" != "success" ]; then
+            echo "❌ Change detection failed or was cancelled!"
             exit 1
           fi
+
+          for result in \
+            "${{ needs.secret-scan.result }}" \
+            "${{ needs.codeql-backend.result }}" \
+            "${{ needs.codeql-frontend.result }}" \
+            "${{ needs.backend-dependency-check.result }}"
+          do
+            if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
+              echo "❌ One or more required Security gates failed or were cancelled!"
+              exit 1
+            fi
+          done
 
           echo "✅ All security gates passed or were selectively skipped."

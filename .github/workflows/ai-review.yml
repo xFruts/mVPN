@@ -2,7 +2,7 @@ name: AI Code Review (Gemini)
 
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - main
       - master
@@ -13,13 +13,15 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
 
 jobs:
   review:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
     strategy:
       fail-fast: false
       matrix:
@@ -81,11 +83,11 @@ jobs:
           gh pr comment "$PR_NUMBER" --body \
             '⚠️ **AI Code Review пропущено**: Секрет `GEMINI_API_KEY` не найден в репозитории.' \
             || true
-          exit 0
+          exit 1
 
-      - name: Skip secondary jobs when API key is missing
+      - name: Fail secondary reviews when API key is missing
         if: steps.check-key.outputs.missing_key == 'true' && matrix.id != 'general'
-        run: exit 0
+        run: exit 1
 
       - name: Generate AI Code Review
         if: steps.check-key.outputs.missing_key == 'false'
@@ -553,4 +555,22 @@ jobs:
           else
             echo "Creating new comment for ${REVIEW_MARKER} on PR #${PR_NUMBER}..."
             gh pr comment "$PR_NUMBER" --body-file review_comment.md
+          fi
+
+  ai-review-gate:
+    name: AI Review Gate
+    needs: review
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Require all AI reviewers
+        env:
+          REVIEW_RESULT: ${{ needs.review.result }}
+        run: |
+          echo "AI review result: $REVIEW_RESULT"
+          if [ "$REVIEW_RESULT" != "success" ]; then
+            echo "::error::AI reviews failed or did not run."
+            exit 1
           fi
