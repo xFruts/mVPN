@@ -4,6 +4,7 @@ import { MoonIcon } from "@phosphor-icons/react";
 import { useLocation } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import { useAdmin } from "@/AdminContext.tsx";
+import PaymentQueueNotifications from "@pages/paying/PaymentQueueNotifications.tsx";
 
 const pageTitles: Record<string, string> = {
     payment: "Оплата",
@@ -68,6 +69,7 @@ export default function MainHeader({ openMobile }: { openMobile: () => void }) {
                 <span>{pageTitles[rootPath] || "Неизвестная страница"}</span>
             </div>
             <div className={styles.headerBody} ref={menuRef}>
+                <PaymentQueueNotifications />
                 <div className={styles.theme} onClick={toggleTheme}>
                     {theme === "light" ? (
                         <MoonIcon size={20} />

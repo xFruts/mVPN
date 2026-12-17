@@ -48,6 +48,15 @@ body[data-theme="dark"] {
     gap: 24px;
 }
 
+.statsError {
+    border: 1px solid #ef4444;
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--cross-text);
+    background-color: var(--cross-bg);
+    font-size: 13px;
+}
+
 .transactionsInfo {
     display: flex;
     flex-direction: row;

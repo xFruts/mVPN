@@ -19,6 +19,7 @@ import type {
 } from "@/types/general.ts";
 import { useState } from "react";
 import type { PayingsGet } from "@/types/paying.ts";
+import { paymentQueueMessages } from "@/locales/messages.ts";
 
 const Titles: TitlesPaying[] = [
     {
@@ -48,8 +49,15 @@ const Titles: TitlesPaying[] = [
 ];
 
 export default function PayingTransactions() {
-    const { payings, fetchPaying, fetchStats, pendingCount, pendingAmount, filters } =
-        usePayingStore();
+    const {
+        payings,
+        fetchPaying,
+        fetchStats,
+        pendingCount,
+        pendingAmount,
+        statsError,
+        filters,
+    } = usePayingStore();
     const [currentField, currentDir] = (filters.sort || "id,asc").split(
         ",",
     ) as [SortPayingFields, SortDirection];
@@ -100,6 +108,11 @@ export default function PayingTransactions() {
 
     return (
         <div className={styles.transactions}>
+            {statsError && (
+                <div className={styles.statsError} role="alert">
+                    {paymentQueueMessages.statsError}
+                </div>
+            )}
             <div className={styles.transactionsInfo}>
                 <div className={styles.info}>
                     <div className={styles.icon}>
@@ -112,7 +125,11 @@ export default function PayingTransactions() {
                         <span
                             className={`${styles.infoContent} ${styles.money}`}
                         >
-                            {pendingAmount} ₽
+                            {pendingAmount === null
+                                ? "—"
+                                : `${new Intl.NumberFormat(undefined, {
+                                      maximumFractionDigits: 2,
+                                  }).format(pendingAmount)} ₽`}
                         </span>
                         <span className={styles.infoFooter}>За всё время</span>
                     </div>
@@ -128,7 +145,7 @@ export default function PayingTransactions() {
                         <span
                             className={`${styles.infoContent} ${styles.count}`}
                         >
-                            {pendingCount} шт.
+                            {pendingCount === null ? "—" : `${pendingCount} шт.`}
                         </span>
                         <span className={styles.infoFooter}>
                             Требуют внимания администратора
@@ -150,6 +167,7 @@ export default function PayingTransactions() {
                     </div>
                     <div className={`input ${styles.padding}`}>
                         <select
+                            value={filters.status ?? ""}
                             onChange={(e) =>
                                 fetchPaying({ status: e.target.value })
                             }

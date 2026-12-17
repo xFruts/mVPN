@@ -1,5 +1,9 @@
 package ru.maxow.mvpn.payment.paymentverification;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -43,6 +47,21 @@ class PaymentVerificationServiceTest {
 
   @Mock
   private UserRepository userRepository;
+
+  @Mock
+  private CriteriaBuilder criteriaBuilder;
+
+  @Mock
+  private Root<PaymentVerification> root;
+
+  @Mock
+  private Path<Instant> createdAtPath;
+
+  @Mock
+  private Path<VerificationStatus> statusPath;
+
+  @Mock
+  private Predicate predicate;
 
   @InjectMocks
   private PaymentVerificationServiceImpl paymentVerificationService;
@@ -207,6 +226,32 @@ class PaymentVerificationServiceTest {
       var order = captor.getValue().getSort().getOrderFor("createdAt");
       assertThat(order).isNotNull();
       assertThat(order.getDirection().name()).isEqualTo("DESC");
+    }
+
+    @Test
+    @DisplayName("Должен искать ожидающие заявки за всё время по умолчанию")
+    void shouldIncludePendingVerificationsFromPreviousMonths() {
+      when(repository.findAll(any(Specification.class), any(PageRequest.class)))
+          .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
+      when(root.<Instant>get("createdAt")).thenReturn(createdAtPath);
+      when(root.<VerificationStatus>get("status")).thenReturn(statusPath);
+      when(criteriaBuilder.conjunction()).thenReturn(predicate);
+      when(criteriaBuilder.equal(statusPath, VerificationStatus.PENDING)).thenReturn(predicate);
+      when(criteriaBuilder.lessThanOrEqualTo(eq(createdAtPath), any(Instant.class)))
+          .thenReturn(predicate);
+      when(criteriaBuilder.and(any(Predicate.class), any(Predicate.class)))
+          .thenReturn(predicate);
+
+      paymentVerificationService.getAllAsPage(
+          0, 10, null, VerificationStatus.PENDING, null, null, null);
+
+      ArgumentCaptor<Specification<PaymentVerification>> specCaptor =
+          ArgumentCaptor.forClass(Specification.class);
+      verify(repository).findAll(specCaptor.capture(), any(PageRequest.class));
+      specCaptor.getValue().toPredicate(root, null, criteriaBuilder);
+
+      verify(criteriaBuilder, never())
+          .greaterThanOrEqualTo(eq(createdAtPath), any(Instant.class));
     }
 
     @Test

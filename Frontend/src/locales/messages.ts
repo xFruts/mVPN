@@ -91,6 +91,18 @@ export const paymentOfferMessages = {
     textInputPlaceholder: getMessage("payment.offer.textInputPlaceholder"),
 };
 
+export const paymentQueueMessages = {
+    enableNotifications: getMessage("payment.queue.enableNotifications"),
+    notificationsEnabled: getMessage("payment.queue.notificationsEnabled"),
+    notificationsDenied: getMessage("payment.queue.notificationsDenied"),
+    notificationsUnsupported: getMessage("payment.queue.notificationsUnsupported"),
+    newVerifications: getMessage("payment.queue.newVerifications"),
+    openPending: getMessage("payment.queue.openPending"),
+    notificationTitle: getMessage("payment.queue.notificationTitle"),
+    notificationBody: getMessage("payment.queue.notificationBody"),
+    statsError: getMessage("payment.queue.statsError"),
+};
+
 export const configMessages = {
     rotate: getMessage("user.config.rotate"),
     rotating: getMessage("user.config.rotating"),

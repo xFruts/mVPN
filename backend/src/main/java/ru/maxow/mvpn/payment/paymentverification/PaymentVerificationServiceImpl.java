@@ -68,16 +68,18 @@ public class PaymentVerificationServiceImpl implements PaymentVerificationServic
       OffsetDateTime createdFrom,
       OffsetDateTime createdTo) {
 
-    Instant defaultFrom = ZonedDateTime.now(ZoneOffset.UTC)
-        .withDayOfMonth(1)
-        .toLocalDate()
-        .atStartOfDay(ZoneOffset.UTC)
-        .toInstant();
+    Instant defaultFrom = status == VerificationStatus.PENDING
+        ? null
+        : ZonedDateTime.now(ZoneOffset.UTC)
+            .withDayOfMonth(1)
+            .toLocalDate()
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant();
 
     Instant effectiveFrom = createdFrom != null ? createdFrom.toInstant() : defaultFrom;
     Instant effectiveTo = createdTo != null ? createdTo.toInstant() : Instant.now();
 
-    if (effectiveFrom.isAfter(effectiveTo)) {
+    if (effectiveFrom != null && effectiveFrom.isAfter(effectiveTo)) {
       throw new BadRequestException("createdFrom must be earlier than createdTo");
     }
 
