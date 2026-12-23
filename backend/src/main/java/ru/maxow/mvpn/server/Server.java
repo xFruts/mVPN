@@ -85,6 +85,12 @@ public class Server {
   @Column(name = "host_key", columnDefinition = "TEXT")
   private String hostKey;
 
+  @Column(name = "last_error_code", length = 64)
+  String lastErrorCode;
+
+  @Column(name = "last_error", length = 1000)
+  String lastError;
+
   public SubscriptionFormat getSubscriptionFormat() {
     return subscriptionFormat == null ? SubscriptionFormat.VLESS : subscriptionFormat;
   }

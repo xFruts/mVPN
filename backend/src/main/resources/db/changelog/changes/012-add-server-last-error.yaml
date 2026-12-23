@@ -1,0 +1,45 @@
+databaseChangeLog:
+  - changeSet:
+      id: 012-add-server-last-error-code
+      author: xFruts
+      preConditions:
+        - onFail: "MARK_RAN"
+        - tableExists:
+            tableName: servers
+        - not:
+            columnExists:
+              tableName: servers
+              columnName: last_error_code
+      changes:
+        - addColumn:
+            tableName: servers
+            columns:
+              - column:
+                  name: last_error_code
+                  type: VARCHAR(64)
+      rollback:
+        - dropColumn:
+            tableName: servers
+            columnName: last_error_code
+  - changeSet:
+      id: 013-add-server-last-error-details
+      author: xFruts
+      preConditions:
+        - onFail: "MARK_RAN"
+        - tableExists:
+            tableName: servers
+        - not:
+            columnExists:
+              tableName: servers
+              columnName: last_error
+      changes:
+        - addColumn:
+            tableName: servers
+            columns:
+              - column:
+                  name: last_error
+                  type: VARCHAR(1000)
+      rollback:
+        - dropColumn:
+            tableName: servers
+            columnName: last_error
