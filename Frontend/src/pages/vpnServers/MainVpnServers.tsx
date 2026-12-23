@@ -1,71 +1,44 @@
 import { Plus, RefreshCw } from "lucide-react";
+import { useEffect } from "react";
 import FilterVpnServers from "./components/FilterVpnServers/FilterVpnServers.tsx";
 import TableVpnServers from "./components/TableVpnServers/TableVpnServers.tsx";
 import styles from "./MainVpnServers.module.css";
-import { useEffect, useState } from "react";
+import useServerMetricsRefresh from "./useServerMetricsRefresh.ts";
 import useServersStore from "@store/useServersStore.ts";
 import ChangeVpnServers from "@pages/vpnServers/components/ChangeVpnServers/ChangeVpnServers.tsx";
 import UpdateButton from "@pages/shared/update/update.tsx";
 import type { GetServerData } from "@/types/general.ts";
-import { ServerService } from "@api/services/serverService.ts";
 import { serverMessages } from "@/locales/messages.ts";
-
-const metricsPollIntervalMs = 1000;
-
-const waitForMetricsRefresh = async () => {
-    while ((await ServerService.getServerMetricsStatus()).inProgress) {
-        await new Promise<void>((resolve) => {
-            setTimeout(resolve, metricsPollIntervalMs);
-        });
-    }
-};
 
 export default function MainVpnServers() {
     const {
         fetchServers,
         setIsChangeOpen,
         isChangeOpen,
-        setIsOpen,
+        setSelectedServerId,
         totalElements,
         isLoading,
         isInitialized,
         error,
     } = useServersStore();
-    const [isMetricsRefreshing, setIsMetricsRefreshing] = useState(false);
-    const [metricsError, setMetricsError] = useState(false);
-
-    const handleMetricsRefresh = async () => {
-        setIsMetricsRefreshing(true);
-        setMetricsError(false);
-        try {
-            await ServerService.refreshServerMetrics();
-            await waitForMetricsRefresh();
-        } catch (error) {
-            console.error(error);
-            setMetricsError(true);
-            setIsMetricsRefreshing(false);
-            return;
-        }
-
-        try {
-            await fetchServers({});
-        } finally {
-            setIsMetricsRefreshing(false);
-        }
-    };
+    const {
+        isRefreshing: isMetricsRefreshing,
+        hasError: metricsError,
+        refresh: refreshMetrics,
+    } = useServerMetricsRefresh();
 
     useEffect(() => {
-        fetchServers({});
+        void fetchServers({});
     }, [fetchServers]);
 
     if (!isInitialized) {
-        return <div className={"loadingText"}>Загрузка серверов...</div>;
+        return <div className="loadingText">{serverMessages.loading}</div>;
     }
 
     if (error && error.statusCode >= 500) {
         return (
-            <div className={styles.errorText}>
-                Ошибка сервера ({error.statusCode}): {error.message}
+            <div className={styles.errorText} role="alert">
+                {serverMessages.loadError} ({error.statusCode}): {error.message}
             </div>
         );
     }
@@ -74,17 +47,18 @@ export default function MainVpnServers() {
         <div className="component">
             <div className={`componentHeader ${styles.padding}`}>
                 <span className="componentText">
-                    Всего серверов: {totalElements}
+                    {serverMessages.total}: {totalElements}
                 </span>
                 <div className={styles.serversButton}>
                     <UpdateButton<GetServerData>
                         isLoading={isLoading || isMetricsRefreshing}
                         fetchData={fetchServers}
+                        label={serverMessages.refreshList}
                     />
                     <button
                         type="button"
                         className={styles.refreshMetricsButton}
-                        onClick={() => void handleMetricsRefresh()}
+                        onClick={() => void refreshMetrics()}
                         disabled={isLoading || isMetricsRefreshing}
                         aria-label={serverMessages.refreshMetrics}
                         title={serverMessages.refreshMetrics}
@@ -95,27 +69,28 @@ export default function MainVpnServers() {
                         />
                         <span>{serverMessages.refreshMetrics}</span>
                     </button>
-                    <div
-                        className={"addButton"}
+                    <button
+                        type="button"
+                        className="addButton"
                         onClick={() => {
                             setIsChangeOpen(true);
-                            setIsOpen(-1);
+                            setSelectedServerId(-1);
                         }}
                     >
                         <Plus size={16} />
-                        <span>
-                            Добавить <span className={"PC"}>сервер</span>
-                        </span>
-                    </div>
+                        <span>{serverMessages.add}</span>
+                    </button>
                 </div>
             </div>
             {metricsError && (
-                <div className={styles.errorText}>
+                <div className={styles.errorText} role="alert">
                     {serverMessages.refreshMetricsError}
                 </div>
             )}
-            <FilterVpnServers />
-            <TableVpnServers />
+            <FilterVpnServers disabled={isLoading || isMetricsRefreshing} />
+            <TableVpnServers
+                interactionDisabled={isLoading || isMetricsRefreshing}
+            />
             {isChangeOpen && <ChangeVpnServers />}
         </div>
     );

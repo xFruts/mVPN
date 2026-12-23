@@ -63,11 +63,11 @@ table {
     background: var(--bg-table-title) !important;
 }
 
-.trTitle td:first-child {
+.trTitle th:first-child {
     border-top-left-radius: 16px;
 }
 
-.trTitle td:last-child {
+.trTitle th:last-child {
     border-top-right-radius: 16px;
 }
 
@@ -102,6 +102,11 @@ tr:hover {
     flex-direction: row;
     align-items: center;
     gap: 4px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
@@ -111,6 +116,18 @@ tr:hover {
 
 .tableTitle:hover {
     color: #22d3ee;
+}
+
+.justifyStart {
+    justify-content: flex-start;
+}
+
+.justifyCenter {
+    justify-content: center;
+}
+
+.justifyEnd {
+    justify-content: flex-end;
 }
 
 .chevron {
@@ -124,14 +141,24 @@ tr:hover {
     font-size: 18px;
 }
 
-.tableServers tr + tr td {
+.tableServers tr + tr td,
+.tableServers tbody tr:first-child td {
     border-top: 1px solid var(--border-table);
 }
 
-.tableServers td {
+.tableServers td,
+.tableServers th {
     padding: 16px 24px;
     box-sizing: border-box;
     font-size: 14px;
+}
+
+.tableServers th {
+    text-align: start;
+}
+
+.tableServers th.end {
+    text-align: end;
 }
 
 .serverName {
@@ -146,6 +173,12 @@ tr:hover {
     align-items: center;
     font-size: 22px;
     height: 22px;
+}
+
+.flag {
+    display: inline-block;
+    vertical-align: middle;
+    border-radius: 5px;
 }
 
 .info {
@@ -176,6 +209,33 @@ tr:hover {
     border-radius: 25px;
     font-size: 9px;
     font-weight: 700;
+}
+
+.statusLine {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.errorButton {
+    display: grid;
+    place-items: center;
+    padding: 2px;
+    border: 0;
+    background: transparent;
+    color: var(--delete-text);
+    cursor: pointer;
+}
+
+.errorButton:hover {
+    color: #ef4444;
+}
+
+.mobileStatus {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .maintenance {
@@ -264,6 +324,36 @@ tr:hover {
     text-align: end;
 }
 
+.actionsMenu {
+    position: relative;
+    display: inline-flex;
+}
+
+.actionsMenu .vpnserversModal {
+    top: calc(100% + 4px);
+    right: 0;
+}
+
+.ellipsisButton {
+    display: inline-flex;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.menuButton {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    font: inherit;
+}
+
+.delete.menuButton {
+    border-top: 1px solid var(--border-modal);
+}
+
 .ellipsis {
     color: #6b7280;
     transition: all 0.3s;
@@ -321,6 +411,12 @@ tr:hover {
 
 .error {
     color: var(--delete-text)
+}
+
+.actionError {
+    padding: 8px 16px;
+    color: var(--delete-text);
+    font-size: 12px;
 }
 
 @media (max-width: 768px) {

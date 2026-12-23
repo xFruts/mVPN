@@ -1,12 +1,15 @@
+import { useId } from "react";
 import type { BasePaginationParams } from "@/types/general.ts";
-import styles from "./Pagination.module.css";
+import { paginationMessages } from "@/locales/messages.ts";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import styles from "./Pagination.module.css";
 
 interface PaginationProps<T extends BasePaginationParams> {
     filters: T;
     fetchData: (newParams: Partial<T>) => void;
     totalElements: number;
     totalPages: number;
+    disabled?: boolean;
 }
 
 export const Pagination = <T extends BasePaginationParams>({
@@ -14,19 +17,27 @@ export const Pagination = <T extends BasePaginationParams>({
     fetchData,
     totalElements,
     totalPages,
+    disabled = false,
 }: PaginationProps<T>) => {
     const { page = 0, size = 20 } = filters;
+    const start = totalElements === 0 ? 0 : page * size + 1;
+    const end = Math.min((page + 1) * size, totalElements);
+    const sizeId = useId();
+
     return (
         <div className={styles.changePage}>
             <div className={styles.size}>
-                <span>
-                    <span className={"PC"}>Показывать</span> по:
-                </span>
+                <label htmlFor={sizeId}>
+                    {paginationMessages.perPage}
+                </label>
                 <select
+                    id={sizeId}
                     value={filters.size}
-                    onChange={(e) => {
+                    disabled={disabled}
+                    aria-label={paginationMessages.perPage}
+                    onChange={(event) => {
                         fetchData({
-                            size: Number(e.target.value),
+                            size: Number(event.target.value),
                         } as Partial<T>);
                     }}
                 >
@@ -36,17 +47,16 @@ export const Pagination = <T extends BasePaginationParams>({
                     <option value={100}>100</option>
                 </select>
                 <span>
-                    ({page * size + 1} -{" "}
-                    {(page + 1) * size > totalElements
-                        ? totalElements
-                        : (page + 1) * size}{" "}
-                    из {totalElements})
+                    ({start} - {end} {paginationMessages.of} {totalElements})
                 </span>
             </div>
             <div className={styles.page}>
                 <button
-                    className={`${styles.chevron} ${page === 0 ? styles.disable : ""}`}
-                    disabled={page === 0}
+                    type="button"
+                    className={`${styles.chevron} ${disabled || page === 0 ? styles.disable : ""}`}
+                    disabled={disabled || page === 0}
+                    aria-label={paginationMessages.previous}
+                    title={paginationMessages.previous}
                     onClick={() => fetchData({ page: page - 1 } as Partial<T>)}
                 >
                     <ChevronLeft size={16} />
@@ -55,8 +65,11 @@ export const Pagination = <T extends BasePaginationParams>({
                     {page + 1} / {totalPages}
                 </div>
                 <button
-                    className={`${styles.chevron} ${page + 1 === totalPages ? styles.disable : ""}`}
-                    disabled={page + 1 === totalPages}
+                    type="button"
+                    className={`${styles.chevron} ${disabled || page + 1 >= totalPages ? styles.disable : ""}`}
+                    disabled={disabled || page + 1 >= totalPages}
+                    aria-label={paginationMessages.next}
+                    title={paginationMessages.next}
                     onClick={() => fetchData({ page: page + 1 } as Partial<T>)}
                 >
                     <ChevronRight size={16} />

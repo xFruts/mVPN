@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ServerService } from "@api/services/serverService.ts";
 import useServersStore from "@store/useServersStore.ts";
 import { serverIpMessages } from "@/locales/messages.ts";
+import Modal from "@pages/shared/modal/Modal.tsx";
 import styles from "./ChangeServerIp.module.css";
 
 interface ChangeServerIpProps {
@@ -22,6 +23,10 @@ export default function ChangeServerIp({
     const [isSaving, setIsSaving] = useState(false);
     const fetchServers = useServersStore((state) => state.fetchServers);
 
+    const handleClose = () => {
+        if (!isSaving) onClose();
+    };
+
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const parsedIp = z.ipv4().safeParse(ip.trim());
@@ -37,8 +42,7 @@ export default function ChangeServerIp({
             await ServerService.updateServerIp(serverId, parsedIp.data);
             await fetchServers({});
             onClose();
-        } catch (requestError) {
-            console.error(requestError);
+        } catch {
             setError(serverIpMessages.updateFailed);
         } finally {
             setIsSaving(false);
@@ -46,76 +50,67 @@ export default function ChangeServerIp({
     };
 
     return (
-        <div
-            className={styles.overlay}
-            onMouseDown={(event) => {
-                if (!isSaving && event.target === event.currentTarget) {
-                    onClose();
-                }
-            }}
+        <Modal
+            titleId="change-server-ip-title"
+            describedBy={error ? "server-ip-error" : undefined}
+            onClose={handleClose}
+            className={styles.modal}
         >
-            <section
-                className={styles.modal}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="change-server-ip-title"
-            >
-                <header className={styles.header}>
-                    <h2 id="change-server-ip-title">
-                        {serverIpMessages.title}
-                    </h2>
+            <header className={styles.header}>
+                <h2 id="change-server-ip-title">
+                    {serverIpMessages.title}
+                </h2>
+                <button
+                    className={styles.close}
+                    type="button"
+                    aria-label={serverIpMessages.close}
+                    onClick={handleClose}
+                    disabled={isSaving}
+                >
+                    <X size={20} />
+                </button>
+            </header>
+            <form className={styles.form} onSubmit={handleSubmit}>
+                <label htmlFor="server-ip">{serverIpMessages.label}</label>
+                <input
+                    id="server-ip"
+                    data-autofocus
+                    autoComplete="off"
+                    inputMode="decimal"
+                    value={ip}
+                    onChange={(event) => setIp(event.target.value)}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? "server-ip-error" : undefined}
+                />
+                {error && (
+                    <span
+                        className={styles.error}
+                        id="server-ip-error"
+                        role="alert"
+                    >
+                        {error}
+                    </span>
+                )}
+                <div className={styles.actions}>
                     <button
-                        className={styles.close}
+                        className={styles.cancel}
                         type="button"
-                        aria-label={serverIpMessages.close}
-                        onClick={onClose}
+                        onClick={handleClose}
                         disabled={isSaving}
                     >
-                        <X size={20} />
+                        {serverIpMessages.cancel}
                     </button>
-                </header>
-                <form className={styles.form} onSubmit={handleSubmit}>
-                    <label htmlFor="server-ip">{serverIpMessages.label}</label>
-                    <input
-                        id="server-ip"
-                        autoFocus
-                        autoComplete="off"
-                        inputMode="decimal"
-                        value={ip}
-                        onChange={(event) => setIp(event.target.value)}
-                        aria-invalid={Boolean(error)}
-                        aria-describedby={error ? "server-ip-error" : undefined}
-                    />
-                    {error && (
-                        <span
-                            className={styles.error}
-                            id="server-ip-error"
-                            role="alert"
-                        >
-                            {error}
-                        </span>
-                    )}
-                    <div className={styles.actions}>
-                        <button
-                            className={styles.cancel}
-                            type="button"
-                            onClick={onClose}
-                            disabled={isSaving}
-                        >
-                            {serverIpMessages.cancel}
-                        </button>
-                        <button
-                            className={styles.save}
-                            type="submit"
-                            disabled={isSaving}
-                        >
-                            {isSaving
-                                ? serverIpMessages.saving
-                                : serverIpMessages.save}
-                        </button>
-                    </div>
-                </form>
-            </section>
-        </div>
+                    <button
+                        className={styles.save}
+                        type="submit"
+                        disabled={isSaving}
+                    >
+                        {isSaving
+                            ? serverIpMessages.saving
+                            : serverIpMessages.save}
+                    </button>
+                </div>
+            </form>
+        </Modal>
     );
 }

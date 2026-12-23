@@ -16,9 +16,9 @@ interface ServersState {
     filters: GetServerData;
     fetchServers: (newParams: Partial<GetServerData>) => Promise<void>;
     isChangeOpen: boolean;
-    isOpen: number;
+    selectedServerId: number;
     setIsChangeOpen: (value: boolean) => void;
-    setIsOpen: (servers: number) => void;
+    setSelectedServerId: (id: number) => void;
 }
 
 const useServersStore = create<ServersState>()(
@@ -41,13 +41,9 @@ const useServersStore = create<ServersState>()(
             "servers",
         ),
         isChangeOpen: false,
-        isOpen: -1,
-        setIsChangeOpen: (value: boolean) =>
-            set((state) => ({
-                isChangeOpen:
-                    typeof value === "boolean" ? value : !state.isChangeOpen,
-            })),
-        setIsOpen: (id) => set({ isOpen: id }),
+        selectedServerId: -1,
+        setIsChangeOpen: (value) => set({ isChangeOpen: value }),
+        setSelectedServerId: (id) => set({ selectedServerId: id }),
     })),
 );
 
