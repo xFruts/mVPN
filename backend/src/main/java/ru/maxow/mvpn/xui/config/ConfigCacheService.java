@@ -1,8 +1,11 @@
 package ru.maxow.mvpn.xui.config;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import ru.maxow.mvpn.xui.dto.SubscriptionConfigPayload;
 import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -38,6 +41,27 @@ public class ConfigCacheService {
 
   public void evict(Long userId) {
     cache.remove(userId);
+  }
+
+  public void evictAfterCommit(List<Long> userIds) {
+    List<Long> affectedUserIds = List.copyOf(userIds);
+    if (affectedUserIds.isEmpty()) {
+      return;
+    }
+
+    Runnable eviction = () -> affectedUserIds.forEach(this::evict);
+    if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+      eviction.run();
+      return;
+    }
+
+    TransactionSynchronizationManager.registerSynchronization(
+        new TransactionSynchronization() {
+          @Override
+          public void afterCommit() {
+            eviction.run();
+          }
+        });
   }
 }
 

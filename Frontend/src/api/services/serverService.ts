@@ -3,6 +3,7 @@ import type {
     Servers,
     ServerGet,
     ServerIpPatch,
+    ServerSubscriptionFormatPatch,
     ServerPut,
     ServersAllGet,
     ServerMetricsStatus,
@@ -69,6 +70,17 @@ export const ServerService = {
     async updateServerIp(id: number, ip: string): Promise<void> {
         const request: ServerIpPatch = { ip };
         await apiClient.patch<Servers>(url + `/${id}/ip`, request);
+    },
+
+    async updateServerSubscriptionFormat(
+        id: number,
+        subscriptionFormat: ServerSubscriptionFormatPatch["subscriptionFormat"],
+    ): Promise<void> {
+        const request: ServerSubscriptionFormatPatch = { subscriptionFormat };
+        await apiClient.patch<void>(
+            url + `/${id}/subscription-format`,
+            request,
+        );
     },
 
     async loadSshKey(file: File): Promise<string> {

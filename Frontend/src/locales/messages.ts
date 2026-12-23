@@ -34,6 +34,19 @@ export const serverIpMessages = {
     save: getMessage("server.ip.save"),
 };
 
+export const serverSubscriptionFormatMessages = {
+    edit: getMessage("server.subscriptionFormat.edit"),
+    title: getMessage("server.subscriptionFormat.title"),
+    close: getMessage("server.subscriptionFormat.close"),
+    label: getMessage("server.subscriptionFormat.label"),
+    invalid: getMessage("server.subscriptionFormat.invalid"),
+    updateFailed: getMessage("server.subscriptionFormat.updateFailed"),
+    refreshFailed: getMessage("server.subscriptionFormat.refreshFailed"),
+    cancel: getMessage("server.subscriptionFormat.cancel"),
+    saving: getMessage("server.subscriptionFormat.saving"),
+    save: getMessage("server.subscriptionFormat.save"),
+};
+
 export const paymentOfferMessages = {
     title: getMessage("payment.offer.title"),
     subtitle: getMessage("payment.offer.subtitle"),

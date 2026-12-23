@@ -8,6 +8,7 @@ import {
 import styles from "./TableVpnServers.module.css";
 import useServersStore from "../../../../store/useServersStore";
 import { ServerService } from "@api/services/serverService.ts";
+import type { Servers } from "@/types/server.ts";
 import type {
     GetServerData,
     SortDirection,
@@ -17,7 +18,11 @@ import type {
 } from "@/types/general.ts";
 import {Pagination} from "@pages/shared/pagination/Pagination.tsx";
 import ChangeServerIp from "@pages/vpnServers/components/ChangeServerIp/ChangeServerIp.tsx";
-import { serverIpMessages } from "@/locales/messages.ts";
+import ChangeServerSubscriptionFormat from "@pages/vpnServers/components/ChangeServerSubscriptionFormat/ChangeServerSubscriptionFormat.tsx";
+import {
+    serverIpMessages,
+    serverSubscriptionFormatMessages,
+} from "@/locales/messages.ts";
 
 
 const titles: TitlesServer[] = [
@@ -59,6 +64,8 @@ export default function TableVpnServers() {
         id: number;
         ip: string;
     } | null>(null);
+    const [serverForSubscriptionFormatEdit, setServerForSubscriptionFormatEdit] =
+        useState<Pick<Servers, "id" | "subscriptionFormat"> | null>(null);
     const {
         servers,
         filters,
@@ -263,6 +270,19 @@ export default function TableVpnServers() {
                                             <div
                                                 className={styles.settings}
                                                 onClick={() => {
+                                                    setServerForSubscriptionFormatEdit({
+                                                        id: server.id,
+                                                        subscriptionFormat:
+                                                            server.subscriptionFormat,
+                                                    });
+                                                    setWindowOpen(false);
+                                                }}
+                                            >
+                                                {serverSubscriptionFormatMessages.edit}
+                                            </div>
+                                            <div
+                                                className={styles.settings}
+                                                onClick={() => {
                                                     setIsOpen(server.id);
                                                     setIsChangeOpen(true);
                                                 }}
@@ -332,6 +352,19 @@ export default function TableVpnServers() {
                                         <div
                                             className={styles.settings}
                                             onClick={() => {
+                                                setServerForSubscriptionFormatEdit({
+                                                    id: server.id,
+                                                    subscriptionFormat:
+                                                        server.subscriptionFormat,
+                                                });
+                                                setWindowOpen(false);
+                                            }}
+                                        >
+                                            {serverSubscriptionFormatMessages.edit}
+                                        </div>
+                                        <div
+                                            className={styles.settings}
+                                            onClick={() => {
                                                 setIsOpen(server.id);
                                                 setIsChangeOpen(true);
                                             }}
@@ -377,6 +410,15 @@ export default function TableVpnServers() {
                     serverId={serverForIpEdit.id}
                     currentIp={serverForIpEdit.ip}
                     onClose={() => setServerForIpEdit(null)}
+                />
+            )}
+            {serverForSubscriptionFormatEdit && (
+                <ChangeServerSubscriptionFormat
+                    serverId={serverForSubscriptionFormatEdit.id}
+                    currentSubscriptionFormat={
+                        serverForSubscriptionFormatEdit.subscriptionFormat
+                    }
+                    onClose={() => setServerForSubscriptionFormatEdit(null)}
                 />
             )}
         </div>

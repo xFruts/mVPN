@@ -1,0 +1,6 @@
+type: object
+required:
+  - subscriptionFormat
+properties:
+  subscriptionFormat:
+    $ref: './SubscriptionFormat.yaml'

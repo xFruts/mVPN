@@ -21,6 +21,9 @@ public interface ServerMapper {
 
   ListServerNameAndLocationDto toNameAndLocationDto(Server server);
 
+  SubscriptionFormat toEntitySubscriptionFormat(
+      ru.maxow.mvpn.model.SubscriptionFormat subscriptionFormat);
+
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "load", ignore = true)
   @Mapping(target = "usage", ignore = true)

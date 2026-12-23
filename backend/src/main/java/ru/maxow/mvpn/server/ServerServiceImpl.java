@@ -13,8 +13,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import ru.maxow.mvpn.minio.MinioService;
 import ru.maxow.mvpn.model.*;
+import ru.maxow.mvpn.subscription.SubscriptionRepository;
+import ru.maxow.mvpn.tariff.Tariff;
+import ru.maxow.mvpn.tariff.TariffRepository;
 import ru.maxow.mvpn.util.exception.BadRequestException;
 import ru.maxow.mvpn.util.exception.NotFoundException;
+import ru.maxow.mvpn.xui.config.ConfigCacheService;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -32,6 +37,9 @@ public class ServerServiceImpl implements ServerService {
   ServerMapper serverMapper;
   MinioService minioService;
   ServerMonitoringService serverMonitoringService;
+  TariffRepository tariffRepository;
+  SubscriptionRepository subscriptionRepository;
+  ConfigCacheService configCacheService;
 
   @Override
   public PageListServerDto getServers(Integer page, Integer size, List<String> sort,
@@ -80,12 +88,24 @@ public class ServerServiceImpl implements ServerService {
   }
 
   @Override
+  @Transactional
   public ServerResponseDto updateServer(Long id, CreateUpdateServerRequestDto request) {
+    if (request.getSubscriptionFormat() != null) {
+      serverRepository.findAllForUpdate();
+    }
     Server server = serverRepository.findById(id)
         .orElseThrow(() -> new NotFoundException("Server", id));
+    SubscriptionFormat requestedFormat = request.getSubscriptionFormat() == null
+        ? null
+        : serverMapper.toEntitySubscriptionFormat(request.getSubscriptionFormat());
 
     serverMapper.updateFromDto(request, server);
     server = serverRepository.save(server);
+    if (requestedFormat != null) {
+      updateLinkedSubscriptionFormat(server, requestedFormat);
+      server = serverRepository.findById(id)
+          .orElseThrow(() -> new NotFoundException("Server", id));
+    }
     return serverMapper.toDto(server);
   }
 
@@ -118,6 +138,65 @@ public class ServerServiceImpl implements ServerService {
     server.setIp(request.getIp());
     server = serverRepository.save(server);
     return serverMapper.toDto(server);
+  }
+
+  @Override
+  @Transactional
+  public ServerResponseDto updateServerSubscriptionFormat(
+      Long id, UpdateServerSubscriptionFormatRequestDto request) {
+    serverRepository.findAllForUpdate();
+    Server server = serverRepository.findById(id)
+        .orElseThrow(() -> new NotFoundException("Server", id));
+    SubscriptionFormat format = serverMapper.toEntitySubscriptionFormat(
+        request.getSubscriptionFormat());
+
+    updateLinkedSubscriptionFormat(server, format);
+    Server updatedServer = serverRepository.findById(id)
+        .orElseThrow(() -> new NotFoundException("Server", id));
+    return serverMapper.toDto(updatedServer);
+  }
+
+  private void updateLinkedSubscriptionFormat(
+      Server server, SubscriptionFormat format) {
+    List<Long> affectedIds = collectAffectedServerIds(server);
+    serverRepository.updateSubscriptionFormat(affectedIds, format);
+    evictAffectedUsers(affectedIds);
+  }
+
+  private void evictAffectedUsers(List<Long> affectedIds) {
+    List<Long> userIds = subscriptionRepository.findUserIdsByServerIds(affectedIds);
+    configCacheService.evictAfterCommit(userIds);
+  }
+
+  private List<Long> collectAffectedServerIds(Server server) {
+    Set<Long> affectedIds = new LinkedHashSet<>();
+    Set<Long> pendingIds = new LinkedHashSet<>();
+    Set<Long> processedTariffIds = new LinkedHashSet<>();
+    affectedIds.add(server.getId());
+    pendingIds.add(server.getId());
+
+    while (!pendingIds.isEmpty()) {
+      List<Long> batch = List.copyOf(pendingIds);
+      pendingIds.clear();
+      Set<Server> batchServers = serverRepository.findAllByIdIn(batch);
+      for (Server current : batchServers) {
+        affectedIds.add(current.getId());
+      }
+
+      List<Tariff> tariffs = tariffRepository.findAllWithServersByServerIds(batch);
+      for (Tariff tariff : tariffs) {
+        if (!processedTariffIds.add(tariff.getId())) {
+          continue;
+        }
+        for (Server linked : tariff.getServers()) {
+          if (!affectedIds.contains(linked.getId())) {
+            pendingIds.add(linked.getId());
+          }
+        }
+      }
+    }
+
+    return affectedIds.stream().sorted().toList();
   }
 
   @Override

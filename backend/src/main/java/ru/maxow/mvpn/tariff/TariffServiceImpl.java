@@ -3,16 +3,20 @@ package ru.maxow.mvpn.tariff;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.maxow.mvpn.model.CreateUpdateRequestTariffPlanDto;
 import ru.maxow.mvpn.model.TariffPlanResponseDto;
+import ru.maxow.mvpn.server.Server;
 import ru.maxow.mvpn.server.ServerRepository;
 import ru.maxow.mvpn.server.ServerService;
 import ru.maxow.mvpn.util.exception.BadRequestException;
 import ru.maxow.mvpn.util.exception.NotFoundException;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -23,10 +27,12 @@ public class TariffServiceImpl implements TariffService {
   TariffMapper tariffMapper;
   ServerService serverService;
   ServerRepository serverRepository;
+  MessageSource messageSource;
 
   @Override
   @Transactional
   public TariffPlanResponseDto createTariffPlan(CreateUpdateRequestTariffPlanDto dto) {
+    serverRepository.findAllForUpdate();
     Tariff tariff = new Tariff();
     tariffMapper.updateFromDto(dto, tariff);
 
@@ -38,7 +44,7 @@ public class TariffServiceImpl implements TariffService {
         throw new NotFoundException("Server", serverId);
       }
     }
-    tariff.setServers(serverService.getServersById(dto.getServerIds()));
+    updateServers(tariff, dto.getServerIds());
     Tariff createdTariff = tariffPlanRepository.save(tariff);
     return tariffMapper.toResponseDto(createdTariff);
   }
@@ -46,6 +52,7 @@ public class TariffServiceImpl implements TariffService {
   @Override
   @Transactional
   public TariffPlanResponseDto updateTariffPlan(Long id, CreateUpdateRequestTariffPlanDto dto) {
+    serverRepository.findAllForUpdate();
     Tariff existingTariff = tariffPlanRepository.findById(id)
         .orElseThrow(() -> new NotFoundException("Tariff", id));
 
@@ -60,9 +67,22 @@ public class TariffServiceImpl implements TariffService {
       }
     }
 
-    existingTariff.setServers(serverService.getServersById(dto.getServerIds()));
+    updateServers(existingTariff, dto.getServerIds());
     Tariff updatedTariff = tariffPlanRepository.save(existingTariff);
     return  tariffMapper.toResponseDto(updatedTariff);
+  }
+
+  private void updateServers(Tariff tariff, List<Long> serverIds) {
+    Set<Server> servers = serverService.getServersById(serverIds);
+    long formats = servers.stream()
+        .map(Server::getSubscriptionFormat)
+        .distinct()
+        .count();
+    if (formats > 1) {
+      throw new BadRequestException(messageSource.getMessage(
+          "tariff.servers.mixedFormats", null, LocaleContextHolder.getLocale()));
+    }
+    tariff.setServers(servers);
   }
 
   @Override

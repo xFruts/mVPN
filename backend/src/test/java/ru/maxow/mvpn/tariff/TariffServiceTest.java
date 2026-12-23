@@ -12,11 +12,14 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.MessageSource;
 import ru.maxow.mvpn.model.CreateUpdateRequestTariffPlanDto;
 import ru.maxow.mvpn.model.TariffPlanResponseDto;
 import ru.maxow.mvpn.server.Server;
 import ru.maxow.mvpn.server.ServerRepository;
 import ru.maxow.mvpn.server.ServerService;
+import ru.maxow.mvpn.server.SubscriptionFormat;
+import ru.maxow.mvpn.util.exception.BadRequestException;
 import ru.maxow.mvpn.util.exception.NotFoundException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,6 +42,9 @@ class TariffServiceTest {
 
   @Mock
   private ServerRepository serverRepository;
+
+  @Mock
+  private MessageSource messageSource;
 
   @InjectMocks
   private TariffServiceImpl tariffService;
@@ -116,10 +122,36 @@ class TariffServiceTest {
       assertThat(tariffCaptor.getValue().getServers()).isEqualTo(servers);
 
       verify(serverRepository).existsById(10L);
+      verify(serverRepository).findAllForUpdate();
       verify(serverRepository).existsById(11L);
       verify(serverService).getServersById(request.getServerIds());
       verify(tariffMapper).updateFromDto(eq(request), any(Tariff.class));
       verify(tariffMapper).toResponseDto(savedTariff);
+    }
+
+    @Test
+    void shouldRejectTariffWithMixedSubscriptionFormats() {
+      CreateUpdateRequestTariffPlanDto request = new CreateUpdateRequestTariffPlanDto();
+      request.setServerIds(List.of(10L, 11L));
+      Server first = new Server();
+      first.setId(10L);
+      first.setSubscriptionFormat(SubscriptionFormat.VLESS);
+      Server second = new Server();
+      second.setId(11L);
+      second.setSubscriptionFormat(SubscriptionFormat.JSON);
+      when(serverRepository.existsById(10L)).thenReturn(true);
+      when(serverRepository.existsById(11L)).thenReturn(true);
+      when(serverService.getServersById(request.getServerIds()))
+          .thenReturn(Set.of(first, second));
+      when(messageSource.getMessage(
+          eq("tariff.servers.mixedFormats"), any(), any()))
+          .thenReturn("All servers in a tariff must use the same subscription format");
+
+      assertThatThrownBy(() -> tariffService.createTariffPlan(request))
+          .isInstanceOf(BadRequestException.class)
+          .hasMessageContaining("same subscription format");
+
+      verify(tariffRepository, never()).save(any());
     }
 
     @Test
@@ -212,6 +244,7 @@ class TariffServiceTest {
       verify(tariffRepository).findById(1L);
       verify(tariffMapper).updateFromDto(request, testTariff);
       verify(serverRepository).existsById(10L);
+      verify(serverRepository).findAllForUpdate();
       verify(serverRepository).existsById(11L);
       verify(serverService).getServersById(request.getServerIds());
       verify(tariffRepository).save(testTariff);

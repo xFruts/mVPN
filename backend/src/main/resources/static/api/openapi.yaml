@@ -47,6 +47,8 @@ paths:
     $ref: './paths/servers.yaml#/ServerStatusUpdate'
   /v1/servers/{id}/ip:
     $ref: './paths/servers.yaml#/ServerIpUpdate'
+  /v1/servers/{id}/subscription-format:
+    $ref: './paths/servers.yaml#/ServerSubscriptionFormatUpdate'
 
   /v1/subscriptions/{id}:
     $ref: './paths/subscriptions.yaml#/SubscriptionById'

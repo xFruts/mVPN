@@ -11,6 +11,7 @@ export interface Servers {
     countryEmoji: string;
     ip: string;
     status: StatusServer;
+    subscriptionFormat: SubscriptionFormat;
     load: number;
     usage: number;
     maxUsers: number;
@@ -40,6 +41,10 @@ export interface ServerPut {
 
 export interface ServerIpPatch {
     ip: string;
+}
+
+export interface ServerSubscriptionFormatPatch {
+    subscriptionFormat: SubscriptionFormat;
 }
 
 export interface ServerGet {

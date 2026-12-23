@@ -45,6 +45,14 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
       """)
   List<Server> findAllServersByUserId(@Param("userId") Long userId);
 
+  @Query("""
+      SELECT DISTINCT subscription.user.id
+      FROM Subscription subscription
+      JOIN subscription.tariff.servers server
+      WHERE server.id IN :serverIds
+      """)
+  List<Long> findUserIdsByServerIds(@Param("serverIds") List<Long> serverIds);
+
   default Optional<Subscription> findFirstWithTariffAndServersByUser_IdOrderByStartDateDesc(
       Long userId
   ) {

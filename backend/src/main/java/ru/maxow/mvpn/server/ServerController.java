@@ -62,6 +62,12 @@ public class ServerController implements ServersApi {
   }
 
   @Override
+  public ServerResponseDto updateServerSubscriptionFormat(
+      Long id, UpdateServerSubscriptionFormatRequestDto request) {
+    return serverService.updateServerSubscriptionFormat(id, request);
+  }
+
+  @Override
   public UploadSshKeyResponseDto uploadServerSshKey(MultipartFile file) {
     return serverService.uploadServerSshKey(file);
   }

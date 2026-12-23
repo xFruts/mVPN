@@ -20,7 +20,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import ru.maxow.mvpn.model.*;
+import ru.maxow.mvpn.subscription.SubscriptionRepository;
+import ru.maxow.mvpn.tariff.Tariff;
+import ru.maxow.mvpn.tariff.TariffRepository;
 import ru.maxow.mvpn.util.exception.NotFoundException;
+import ru.maxow.mvpn.xui.config.ConfigCacheService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -39,6 +43,15 @@ class ServerServiceTest {
 
   @Mock
   private ServerMonitoringService serverMonitoringService;
+
+  @Mock
+  private TariffRepository tariffRepository;
+
+  @Mock
+  private SubscriptionRepository subscriptionRepository;
+
+  @Mock
+  private ConfigCacheService configCacheService;
 
   @InjectMocks
   private ServerServiceImpl serverService;
@@ -312,6 +325,46 @@ class ServerServiceTest {
     }
 
     @Test
+    void shouldUpdateLinkedServersWhenFullUpdateChangesFormat() {
+      testServer.setSubscriptionFormat(SubscriptionFormat.VLESS);
+      CreateUpdateServerRequestDto request = new CreateUpdateServerRequestDto();
+      request.setSubscriptionFormat(
+          ru.maxow.mvpn.model.SubscriptionFormat.JSON);
+      Server updated = new Server();
+      updated.setId(1L);
+      updated.setSubscriptionFormat(SubscriptionFormat.JSON);
+      ServerResponseDto response = new ServerResponseDto();
+      response.setSubscriptionFormat(
+          ru.maxow.mvpn.model.SubscriptionFormat.JSON);
+
+      when(serverMapper.toEntitySubscriptionFormat(
+          ru.maxow.mvpn.model.SubscriptionFormat.JSON))
+          .thenReturn(SubscriptionFormat.JSON);
+      when(serverRepository.findById(1L))
+          .thenReturn(Optional.of(testServer), Optional.of(updated));
+      when(serverRepository.save(testServer)).thenReturn(testServer);
+      when(serverRepository.findAllByIdIn(List.of(1L)))
+          .thenReturn(Set.of(testServer));
+      when(tariffRepository.findAllWithServersByServerIds(List.of(1L)))
+          .thenReturn(List.of());
+      when(serverRepository.updateSubscriptionFormat(
+          List.of(1L), SubscriptionFormat.JSON)).thenReturn(1);
+      when(subscriptionRepository.findUserIdsByServerIds(List.of(1L)))
+          .thenReturn(List.of());
+      when(serverMapper.toDto(updated)).thenReturn(response);
+
+      ServerResponseDto result = serverService.updateServer(1L, request);
+
+      assertThat(result.getSubscriptionFormat())
+          .isEqualTo(ru.maxow.mvpn.model.SubscriptionFormat.JSON);
+      verify(serverRepository).findAllForUpdate();
+      verify(serverRepository).save(testServer);
+      verify(serverRepository).updateSubscriptionFormat(
+          List.of(1L), SubscriptionFormat.JSON);
+      verify(serverMapper).toDto(updated);
+    }
+
+    @Test
     @DisplayName("Должен выбросить NotFoundException при обновлении несуществующего сервера")
     void shouldThrowNotFoundOnUpdateForNonExistentServer() {
       CreateUpdateServerRequestDto request = new CreateUpdateServerRequestDto();
@@ -400,6 +453,95 @@ class ServerServiceTest {
           });
 
       verify(serverRepository).findById(999L);
+      verify(serverRepository, never()).save(any());
+      verify(serverMapper, never()).toDto(any());
+    }
+  }
+
+  @Nested
+  @DisplayName("Обновление формата подписки сервера")
+  class UpdateServerSubscriptionFormatTests {
+
+    @Test
+    void shouldUpdateLinkedServersAndEvictAffectedCaches() {
+      testServer.setSubscriptionFormat(SubscriptionFormat.VLESS);
+      Server secondServer = new Server();
+      secondServer.setId(2L);
+      secondServer.setSubscriptionFormat(SubscriptionFormat.VLESS);
+      Server thirdServer = new Server();
+      thirdServer.setId(3L);
+      thirdServer.setSubscriptionFormat(SubscriptionFormat.VLESS);
+
+      Tariff firstTariff = new Tariff();
+      firstTariff.setId(10L);
+      firstTariff.setServers(Set.of(testServer, secondServer));
+      Tariff secondTariff = new Tariff();
+      secondTariff.setId(11L);
+      secondTariff.setServers(Set.of(secondServer, thirdServer));
+
+      UpdateServerSubscriptionFormatRequestDto request =
+          new UpdateServerSubscriptionFormatRequestDto();
+      request.setSubscriptionFormat(
+          ru.maxow.mvpn.model.SubscriptionFormat.JSON);
+      Server updatedServer = new Server();
+      updatedServer.setId(1L);
+      updatedServer.setSubscriptionFormat(SubscriptionFormat.JSON);
+      ServerResponseDto response = new ServerResponseDto();
+      response.setSubscriptionFormat(
+          ru.maxow.mvpn.model.SubscriptionFormat.JSON);
+
+      when(serverMapper.toEntitySubscriptionFormat(
+          ru.maxow.mvpn.model.SubscriptionFormat.JSON))
+          .thenReturn(SubscriptionFormat.JSON);
+      when(serverRepository.findById(1L))
+          .thenReturn(Optional.of(testServer), Optional.of(updatedServer));
+      when(serverRepository.findAllByIdIn(List.of(1L)))
+          .thenReturn(Set.of(testServer));
+      when(tariffRepository.findAllWithServersByServerIds(List.of(1L)))
+          .thenReturn(List.of(firstTariff));
+      when(serverRepository.findAllByIdIn(List.of(2L)))
+          .thenReturn(Set.of(secondServer));
+      when(tariffRepository.findAllWithServersByServerIds(List.of(2L)))
+          .thenReturn(List.of(firstTariff, secondTariff));
+      when(serverRepository.findAllByIdIn(List.of(3L)))
+          .thenReturn(Set.of(thirdServer));
+      when(tariffRepository.findAllWithServersByServerIds(List.of(3L)))
+          .thenReturn(List.of(secondTariff));
+      when(serverRepository.updateSubscriptionFormat(
+          List.of(1L, 2L, 3L), SubscriptionFormat.JSON)).thenReturn(3);
+      when(subscriptionRepository.findUserIdsByServerIds(List.of(1L, 2L, 3L)))
+          .thenReturn(List.of(42L, 43L));
+      when(serverMapper.toDto(updatedServer)).thenReturn(response);
+
+      ServerResponseDto result =
+          serverService.updateServerSubscriptionFormat(1L, request);
+
+      assertThat(result.getSubscriptionFormat())
+          .isEqualTo(ru.maxow.mvpn.model.SubscriptionFormat.JSON);
+      assertThat(testServer.getIp()).isEqualTo("1.1.1.1");
+      assertThat(testServer.getName()).isEqualTo("Moscow-1");
+      verify(serverRepository).findAllForUpdate();
+      verify(serverRepository).updateSubscriptionFormat(
+          List.of(1L, 2L, 3L), SubscriptionFormat.JSON);
+      verify(serverRepository, never()).save(any());
+      verify(configCacheService).evictAfterCommit(List.of(42L, 43L));
+      verify(serverMapper).toDto(updatedServer);
+    }
+
+    @Test
+    void shouldThrowNotFoundWhenUpdatingFormatForMissingServer() {
+      UpdateServerSubscriptionFormatRequestDto request =
+          new UpdateServerSubscriptionFormatRequestDto();
+      request.setSubscriptionFormat(
+          ru.maxow.mvpn.model.SubscriptionFormat.JSON);
+      when(serverRepository.findById(999L)).thenReturn(Optional.empty());
+
+      assertThatThrownBy(
+          () -> serverService.updateServerSubscriptionFormat(999L, request))
+          .isInstanceOf(NotFoundException.class);
+
+      verify(serverRepository).findById(999L);
+      verify(serverRepository, never()).updateSubscriptionFormat(any(), any());
       verify(serverRepository, never()).save(any());
       verify(serverMapper, never()).toDto(any());
     }
