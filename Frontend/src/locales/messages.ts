@@ -20,6 +20,7 @@ function getMessage(key: string): string {
 export const serverMessages = {
     refreshMetrics: getMessage("server.metrics.refresh"),
     refreshMetricsError: getMessage("server.metrics.refreshError"),
+    formRefreshError: getMessage("server.form.refreshError"),
 };
 
 export const serverIpMessages = {
@@ -29,6 +30,7 @@ export const serverIpMessages = {
     label: getMessage("server.ip.label"),
     invalid: getMessage("server.ip.invalid"),
     updateFailed: getMessage("server.ip.updateFailed"),
+    refreshFailed: getMessage("server.ip.refreshFailed"),
     cancel: getMessage("server.ip.cancel"),
     saving: getMessage("server.ip.saving"),
     save: getMessage("server.ip.save"),

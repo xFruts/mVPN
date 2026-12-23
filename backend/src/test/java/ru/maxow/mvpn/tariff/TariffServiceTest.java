@@ -1,5 +1,15 @@
 package ru.maxow.mvpn.tariff;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -19,13 +29,10 @@ import ru.maxow.mvpn.server.Server;
 import ru.maxow.mvpn.server.ServerRepository;
 import ru.maxow.mvpn.server.ServerService;
 import ru.maxow.mvpn.server.SubscriptionFormat;
+import ru.maxow.mvpn.subscription.SubscriptionRepository;
 import ru.maxow.mvpn.util.exception.BadRequestException;
 import ru.maxow.mvpn.util.exception.NotFoundException;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import ru.maxow.mvpn.xui.config.ConfigCacheService;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("TariffService - Unit тесты (бизнес-логика)")
@@ -45,6 +52,12 @@ class TariffServiceTest {
 
   @Mock
   private MessageSource messageSource;
+
+  @Mock
+  private SubscriptionRepository subscriptionRepository;
+
+  @Mock
+  private ConfigCacheService configCacheService;
 
   @InjectMocks
   private TariffServiceImpl tariffService;
@@ -77,7 +90,7 @@ class TariffServiceTest {
       s1.setId(10L);
       Server s2 = new Server();
       s2.setId(11L);
-      Set<Server> servers = Set.of(s1, s2);
+      final Set<Server> servers = Set.of(s1, s2);
 
       Tariff savedTariff = new Tariff();
       savedTariff.setId(2L);
@@ -104,6 +117,7 @@ class TariffServiceTest {
       when(serverRepository.existsById(11L)).thenReturn(true);
       when(serverService.getServersById(request.getServerIds())).thenReturn(servers);
       when(tariffRepository.save(any(Tariff.class))).thenReturn(savedTariff);
+      when(subscriptionRepository.findUserIdsByTariffIds(List.of(2L))).thenReturn(List.of(42L));
       when(tariffMapper.toResponseDto(savedTariff)).thenReturn(expectedResponse);
 
       TariffPlanResponseDto result = tariffService.createTariffPlan(request);
@@ -127,6 +141,7 @@ class TariffServiceTest {
       verify(serverService).getServersById(request.getServerIds());
       verify(tariffMapper).updateFromDto(eq(request), any(Tariff.class));
       verify(tariffMapper).toResponseDto(savedTariff);
+      verify(configCacheService).evictAfterCommit(List.of(42L));
     }
 
     @Test
@@ -201,7 +216,7 @@ class TariffServiceTest {
       s1.setId(10L);
       Server s2 = new Server();
       s2.setId(11L);
-      Set<Server> servers = Set.of(s1, s2);
+      final Set<Server> servers = Set.of(s1, s2);
 
       Tariff updatedTariff = new Tariff();
       updatedTariff.setId(1L);
@@ -228,6 +243,7 @@ class TariffServiceTest {
         return null;
       }).when(tariffMapper).updateFromDto(request, testTariff);
       when(tariffRepository.save(testTariff)).thenReturn(updatedTariff);
+      when(subscriptionRepository.findUserIdsByTariffIds(List.of(1L))).thenReturn(List.of(43L));
       when(tariffMapper.toResponseDto(updatedTariff)).thenReturn(expectedResponse);
 
       TariffPlanResponseDto result = tariffService.updateTariffPlan(1L, request);
@@ -249,6 +265,7 @@ class TariffServiceTest {
       verify(serverService).getServersById(request.getServerIds());
       verify(tariffRepository).save(testTariff);
       verify(tariffMapper).toResponseDto(updatedTariff);
+      verify(configCacheService).evictAfterCommit(List.of(43L));
     }
 
     @Test

@@ -1,13 +1,13 @@
 package ru.maxow.mvpn.xui.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import ru.maxow.mvpn.server.SubscriptionFormat;
 import ru.maxow.mvpn.xui.dto.SubscriptionConfigPayload;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class ConfigCacheServiceTest {
 

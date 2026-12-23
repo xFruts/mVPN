@@ -1,11 +1,21 @@
 package ru.maxow.mvpn.configuration;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -18,21 +28,12 @@ import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = SecurityConfigTestController.class)
 @AutoConfigureMockMvc(addFilters = true)
@@ -97,6 +98,94 @@ class SecurityConfigTest {
   }
 
   @Test
+  @DisplayName("PATCH requires a CSRF token")
+  void shouldRequireCsrfTokenForPatch() throws Exception {
+    mockMvc.perform(
+            patch("/v1/servers/test").with(user("admin").roles("VPN_ADMIN")))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("PATCH allows a valid CSRF token")
+  void shouldAllowPatchWithCsrfToken() throws Exception {
+    mockMvc.perform(patch("/v1/servers/test")
+            .with(user("admin").roles("VPN_ADMIN"))
+            .with(SecurityMockMvcRequestPostProcessors.csrf()))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("Bearer PATCH does not require a CSRF token")
+  void shouldAllowBearerPatchWithoutCsrfToken() throws Exception {
+    mockJwt("test-token");
+
+    mockMvc.perform(patch("/v1/servers/test")
+            .header("Authorization", "Bearer test-token"))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("Bearer scheme is case insensitive")
+  void shouldAllowCaseInsensitiveBearerPatch() throws Exception {
+    mockJwt("test-token");
+
+    mockMvc.perform(patch("/v1/servers/test")
+            .header("Authorization", "bearer test-token"))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("Bearer PATCH works with a context path")
+  void shouldAllowBearerPatchWithContextPath() throws Exception {
+    mockJwt("test-token");
+
+    mockMvc.perform(patch("/api/v1/servers/test")
+            .contextPath("/api")
+            .header("Authorization", "Bearer test-token"))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("Malformed bearer token does not bypass session CSRF")
+  void shouldRequireCsrfForSessionWithMalformedBearerToken() throws Exception {
+    mockMvc.perform(patch("/v1/servers/test")
+            .with(user("admin").roles("VPN_ADMIN"))
+            .header("Authorization", "Bearer  malformed"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("Bearer exemption does not apply outside the v1 API")
+  void shouldRequireCsrfForBearerRequestOutsideV1Api() throws Exception {
+    mockJwt("test-token");
+
+    mockMvc.perform(patch("/secured/any")
+            .with(user("user").roles("USER"))
+            .header("Authorization", "Bearer test-token"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("Bearer-only authentication works outside the v1 API")
+  void shouldAllowBearerOnlyRequestOutsideV1Api() throws Exception {
+    mockJwt("test-token");
+
+    mockMvc.perform(get("/secured/any")
+            .header("Authorization", "Bearer test-token"))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("Bearer-only unsafe request outside v1 still requires CSRF")
+  void shouldRequireCsrfForBearerOnlyPatchOutsideV1Api() throws Exception {
+    mockJwt("test-token");
+
+    mockMvc.perform(patch("/secured/any")
+            .header("Authorization", "Bearer test-token"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
   @DisplayName("Any non-whitelisted endpoint requires authentication")
   void shouldRequireAuthenticationForOtherEndpoints() throws Exception {
     mockMvc.perform(get("/secured/any"))
@@ -150,6 +239,19 @@ class SecurityConfigTest {
     assertThat(authentication.getAuthorities())
         .extracting(GrantedAuthority::getAuthority)
         .contains("ROLE_VPN_ADMIN", "ROLE_SUPPORT");
+  }
+
+  private void mockJwt(String token) {
+    Jwt jwt = new Jwt(
+        token,
+        Instant.now(),
+        Instant.now().plusSeconds(300),
+        Map.of("alg", "none"),
+        Map.of(
+            "preferred_username", "admin",
+            "resource_access", Map.of(
+                "mVPN", Map.of("roles", List.of("VPN_ADMIN")))));
+    when(jwtDecoder.decode(token)).thenReturn(jwt);
   }
 
   @TestConfiguration

@@ -10,9 +10,9 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.node.ArrayNode;
 import ru.maxow.mvpn.device.UserDeviceService;
 import ru.maxow.mvpn.model.ServerStatus;
 import ru.maxow.mvpn.server.Server;
@@ -28,12 +28,16 @@ import ru.maxow.mvpn.util.exception.NotFoundException;
 import ru.maxow.mvpn.util.exception.XuiUnavailableException;
 import ru.maxow.mvpn.xui.XuiPanelService;
 import ru.maxow.mvpn.xui.dto.SubscriptionConfigPayload;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ConfigFacadeImpl implements ConfigFacade {
+
+  private static final int MAX_CACHE_RETRY_ATTEMPTS = 2;
 
   XuiPanelService xuiPanelService;
   UserRepository userRepository;
@@ -43,11 +47,18 @@ public class ConfigFacadeImpl implements ConfigFacade {
   ConfigCacheService configCacheService;
   ConfigSyncService configSyncService;
   UserDeviceService userDeviceService;
+  MessageSource messageSource;
 
   @Override
   public SubscriptionConfigPayload getSubscriptionConfig(UUID verificationCode) {
+    return getSubscriptionConfig(verificationCode, 0);
+  }
+
+  private SubscriptionConfigPayload getSubscriptionConfig(
+      UUID verificationCode, int attempt) {
     User user = userRepository.findByVerificationCode(verificationCode)
         .orElseThrow(() -> new NotFoundException("User by verification code"));
+    long cacheRevision = configCacheService.getRevision(user.getId());
 
     Subscription subscription = subscriptionRepository
         .findFirstWithTariffAndServersByUser_IdOrderByStartDateDesc(user.getId())
@@ -68,10 +79,17 @@ public class ConfigFacadeImpl implements ConfigFacade {
 
     SubscriptionConfigPayload cached = configCacheService.get(user.getId());
     if (cached != null) {
-      log.debug("Returning cached payload for verificationCode={}", verificationCode);
-      configSyncService.asyncSyncSubscription(verificationCode);
-      String info = formatSubscriptionInfo(subscription, cachedTrafficState);
-      return new SubscriptionConfigPayload(cached.body(), cached.format(), info);
+      if (configCacheService.getRevision(user.getId()) == cacheRevision) {
+        log.debug("Returning cached payload for verificationCode={}", verificationCode);
+        configSyncService.asyncSyncSubscription(verificationCode);
+        if (configCacheService.getRevision(user.getId()) == cacheRevision) {
+          return withSubscriptionInfo(cached, subscription, cachedTrafficState);
+        }
+      }
+      if (attempt < MAX_CACHE_RETRY_ATTEMPTS) {
+        return getSubscriptionConfig(verificationCode, attempt + 1);
+      }
+      throw configurationChanged();
     }
 
     SubscriptionTrafficState trafficState =
@@ -109,13 +127,33 @@ public class ConfigFacadeImpl implements ConfigFacade {
 
     String subscriptionInfo = formatSubscriptionInfo(subscription, trafficState);
     SubscriptionConfigPayload payload = resolvePayload(configs, subscriptionInfo);
+    boolean stored = false;
     try {
-      configCacheService.put(user.getId(), payload);
+      stored = configCacheService.putIfRevision(user.getId(), payload, cacheRevision);
     } catch (Exception e) {
       log.warn("Failed caching config for userId={}: {}", user.getId(), e.getMessage());
     }
+    if (stored && configCacheService.getRevision(user.getId()) == cacheRevision + 1) {
+      return payload;
+    }
 
-    return payload;
+    if (attempt < MAX_CACHE_RETRY_ATTEMPTS) {
+      return getSubscriptionConfig(verificationCode, attempt + 1);
+    }
+    throw configurationChanged();
+  }
+
+  private SubscriptionConfigPayload withSubscriptionInfo(
+      SubscriptionConfigPayload payload, Subscription subscription,
+      SubscriptionTrafficState trafficState) {
+    return new SubscriptionConfigPayload(
+        payload.body(), payload.format(),
+        formatSubscriptionInfo(subscription, trafficState));
+  }
+
+  private BadRequestException configurationChanged() {
+    return new BadRequestException(messageSource.getMessage(
+        "subscription.config.changed", null, LocaleContextHolder.getLocale()));
   }
 
   private String formatSubscriptionInfo(
@@ -149,8 +187,8 @@ public class ConfigFacadeImpl implements ConfigFacade {
         .collect(Collectors.toSet());
 
     if (formats.size() > 1) {
-      throw new BadRequestException(
-          "Mixed subscription formats are not supported for a single subscription");
+      throw new BadRequestException(messageSource.getMessage(
+          "subscription.config.mixedFormats", null, LocaleContextHolder.getLocale()));
     }
 
     SubscriptionFormat format = formats.iterator().next();

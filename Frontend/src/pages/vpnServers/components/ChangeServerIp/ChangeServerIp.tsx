@@ -21,6 +21,7 @@ export default function ChangeServerIp({
     const [error, setError] = useState("");
     const [isSaving, setIsSaving] = useState(false);
     const fetchServers = useServersStore((state) => state.fetchServers);
+    const currentPage = useServersStore((state) => state.filters.page);
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -35,7 +36,11 @@ export default function ChangeServerIp({
         setIsSaving(true);
         try {
             await ServerService.updateServerIp(serverId, parsedIp.data);
-            await fetchServers({});
+            await fetchServers({ page: currentPage });
+            if (useServersStore.getState().error) {
+                setError(serverIpMessages.refreshFailed);
+                return;
+            }
             onClose();
         } catch (requestError) {
             console.error(requestError);

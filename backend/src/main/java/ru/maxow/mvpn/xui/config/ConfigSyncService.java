@@ -11,8 +11,6 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.node.ArrayNode;
 import ru.maxow.mvpn.model.ServerStatus;
 import ru.maxow.mvpn.server.Server;
 import ru.maxow.mvpn.server.SubscriptionFormat;
@@ -23,6 +21,8 @@ import ru.maxow.mvpn.user.UserRepository;
 import ru.maxow.mvpn.util.exception.NotFoundException;
 import ru.maxow.mvpn.xui.XuiPanelService;
 import ru.maxow.mvpn.xui.dto.SubscriptionConfigPayload;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
 
 /**
  * Сервис асинхронной фоновой синхронизации подписок и обновления кэша конфигураций.
@@ -45,6 +45,7 @@ public class ConfigSyncService {
       User user = userRepository.findByVerificationCode(verificationCode)
           .orElseThrow(() -> new NotFoundException(
               "User not found by verification code: " + verificationCode));
+      long cacheRevision = configCacheService.getRevision(user.getId());
 
       Subscription subscription = subscriptionRepository
           .findFirstWithTariffAndServersByUser_IdOrderByStartDateDesc(user.getId())
@@ -58,7 +59,7 @@ public class ConfigSyncService {
         return;
       }
 
-      updateCache(user.getId(), successfulConfigs);
+      updateCache(user.getId(), successfulConfigs, cacheRevision);
 
     } catch (NotFoundException e) {
       log.warn("asyncSync: synchronization skipped: {}", e.getMessage());
@@ -103,16 +104,24 @@ public class ConfigSyncService {
     }
   }
 
-  private void updateCache(Long userId, List<ResolvedServerConfig> configs) {
+  private void updateCache(
+      Long userId, List<ResolvedServerConfig> configs, long cacheRevision) {
     try {
       boolean isAllJson = configs.stream()
           .allMatch(c -> c.format() == SubscriptionFormat.JSON);
+      boolean isAllVless = configs.stream()
+          .allMatch(c -> c.format() == SubscriptionFormat.VLESS);
+      if (!isAllJson && !isAllVless) {
+        log.warn("asyncSync: mixed subscription formats for user id={}", userId);
+        configCacheService.evictIfRevision(userId, cacheRevision);
+        return;
+      }
       SubscriptionConfigPayload payload = isAllJson
           ? buildCombinedJsonPayload(configs)
           : buildCombinedVlessPayload(configs);
 
       if (payload != null) {
-        configCacheService.put(userId, payload);
+        configCacheService.putIfRevision(userId, payload, cacheRevision);
       }
     } catch (Exception e) {
       log.warn("asyncSync: failed to refresh config cache for user id={}: {}",

@@ -48,6 +48,13 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
   @Query("""
       SELECT DISTINCT subscription.user.id
       FROM Subscription subscription
+      WHERE subscription.tariff.id IN :tariffIds
+      """)
+  List<Long> findUserIdsByTariffIds(@Param("tariffIds") List<Long> tariffIds);
+
+  @Query("""
+      SELECT DISTINCT subscription.user.id
+      FROM Subscription subscription
       JOIN subscription.tariff.servers server
       WHERE server.id IN :serverIds
       """)

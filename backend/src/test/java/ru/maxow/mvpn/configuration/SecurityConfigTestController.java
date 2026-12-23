@@ -2,6 +2,7 @@ package ru.maxow.mvpn.configuration;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -30,6 +31,16 @@ class SecurityConfigTestController {
   @GetMapping("/secured/any")
   ResponseEntity<String> secured() {
     return ResponseEntity.ok("secured");
+  }
+
+  @PatchMapping("/v1/servers/test")
+  ResponseEntity<String> updateServer() {
+    return ResponseEntity.ok("updated");
+  }
+
+  @PatchMapping("/secured/any")
+  ResponseEntity<String> updateSecured() {
+    return ResponseEntity.ok("updated");
   }
 }
 

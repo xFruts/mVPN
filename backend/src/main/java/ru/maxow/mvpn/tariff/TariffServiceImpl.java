@@ -1,5 +1,7 @@
 package ru.maxow.mvpn.tariff;
 
+import java.util.List;
+import java.util.Set;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -12,11 +14,10 @@ import ru.maxow.mvpn.model.TariffPlanResponseDto;
 import ru.maxow.mvpn.server.Server;
 import ru.maxow.mvpn.server.ServerRepository;
 import ru.maxow.mvpn.server.ServerService;
+import ru.maxow.mvpn.subscription.SubscriptionRepository;
 import ru.maxow.mvpn.util.exception.BadRequestException;
 import ru.maxow.mvpn.util.exception.NotFoundException;
-
-import java.util.List;
-import java.util.Set;
+import ru.maxow.mvpn.xui.config.ConfigCacheService;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +29,8 @@ public class TariffServiceImpl implements TariffService {
   ServerService serverService;
   ServerRepository serverRepository;
   MessageSource messageSource;
+  SubscriptionRepository subscriptionRepository;
+  ConfigCacheService configCacheService;
 
   @Override
   @Transactional
@@ -46,6 +49,7 @@ public class TariffServiceImpl implements TariffService {
     }
     updateServers(tariff, dto.getServerIds());
     Tariff createdTariff = tariffPlanRepository.save(tariff);
+    evictTariffUsersAfterCommit(createdTariff.getId());
     return tariffMapper.toResponseDto(createdTariff);
   }
 
@@ -69,7 +73,13 @@ public class TariffServiceImpl implements TariffService {
 
     updateServers(existingTariff, dto.getServerIds());
     Tariff updatedTariff = tariffPlanRepository.save(existingTariff);
-    return  tariffMapper.toResponseDto(updatedTariff);
+    evictTariffUsersAfterCommit(updatedTariff.getId());
+    return tariffMapper.toResponseDto(updatedTariff);
+  }
+
+  private void evictTariffUsersAfterCommit(Long tariffId) {
+    List<Long> userIds = subscriptionRepository.findUserIdsByTariffIds(List.of(tariffId));
+    configCacheService.evictAfterCommit(userIds);
   }
 
   private void updateServers(Tariff tariff, List<Long> serverIds) {

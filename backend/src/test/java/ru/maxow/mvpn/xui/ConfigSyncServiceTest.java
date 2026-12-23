@@ -1,5 +1,22 @@
 package ru.maxow.mvpn.xui;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
+import java.util.Base64;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,7 +25,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import tools.jackson.databind.ObjectMapper;
 import ru.maxow.mvpn.model.ServerStatus;
 import ru.maxow.mvpn.server.Server;
 import ru.maxow.mvpn.server.SubscriptionFormat;
@@ -21,19 +37,7 @@ import ru.maxow.mvpn.util.exception.XuiUnavailableException;
 import ru.maxow.mvpn.xui.config.ConfigCacheService;
 import ru.maxow.mvpn.xui.config.ConfigSyncService;
 import ru.maxow.mvpn.xui.dto.SubscriptionConfigPayload;
-
-import java.nio.charset.StandardCharsets;
-import java.time.OffsetDateTime;
-import java.util.Base64;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
+import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ConfigSyncService - Unit тесты")
@@ -81,13 +85,14 @@ class ConfigSyncServiceTest {
     configSyncService.asyncSyncSubscription(code);
 
     verify(xuiPanelService, never()).getVlessConfig(server1, user);
-    verify(configCacheService).put(eq(user.getId()), argThat(payload -> {
-      assertThat(payload.format()).isEqualTo(SubscriptionFormat.VLESS);
-      String decoded = new String(
-          Base64.getDecoder().decode(payload.body()), StandardCharsets.UTF_8);
-      assertThat(decoded).isEqualTo("vless://germany");
-      return true;
-    }));
+    verify(configCacheService).putIfRevision(
+        eq(user.getId()), argThat(payload -> {
+          assertThat(payload.format()).isEqualTo(SubscriptionFormat.VLESS);
+          String decoded = new String(
+              Base64.getDecoder().decode(payload.body()), StandardCharsets.UTF_8);
+          assertThat(decoded).isEqualTo("vless://germany");
+          return true;
+        }), anyLong());
   }
 
   @Test
@@ -113,7 +118,8 @@ class ConfigSyncServiceTest {
 
     verify(xuiPanelService, never()).createOrUpdateClient(inactiveServer, user, subscription);
     verify(xuiPanelService, never()).getVlessConfig(inactiveServer, user);
-    verify(configCacheService).put(eq(user.getId()), any(SubscriptionConfigPayload.class));
+    verify(configCacheService).putIfRevision(
+        eq(user.getId()), any(SubscriptionConfigPayload.class), anyLong());
   }
 
   @Test
@@ -134,7 +140,7 @@ class ConfigSyncServiceTest {
 
     configSyncService.asyncSyncSubscription(code);
 
-    verify(configCacheService, never()).put(any(), any());
+    verify(configCacheService, never()).putIfRevision(any(), any(), anyLong());
   }
 
   @Test
@@ -158,12 +164,40 @@ class ConfigSyncServiceTest {
 
     configSyncService.asyncSyncSubscription(code);
 
-    verify(configCacheService).put(eq(user.getId()), argThat(payload -> {
-      assertThat(payload.format()).isEqualTo(SubscriptionFormat.JSON);
-      assertThat(payload.body()).contains("{\"tag\":\"server1\"}");
-      assertThat(payload.body()).contains("{\"tag\":\"server2\"}");
-      return true;
-    }));
+    verify(configCacheService).putIfRevision(
+        eq(user.getId()), argThat(payload -> {
+          assertThat(payload.format()).isEqualTo(SubscriptionFormat.JSON);
+          assertThat(payload.body()).contains("{\"tag\":\"server1\"}");
+          assertThat(payload.body()).contains("{\"tag\":\"server2\"}");
+          return true;
+        }), anyLong());
+  }
+
+  @Test
+  void shouldEvictCacheInsteadOfCombiningMixedFormats() {
+    UUID code = UUID.randomUUID();
+    User user = user(5L, "user5");
+    Server vlessServer = server(
+        1L, "VLESS", ServerStatus.ACTIVE, SubscriptionFormat.VLESS);
+    Server jsonServer = server(
+        2L, "JSON", ServerStatus.ACTIVE, SubscriptionFormat.JSON);
+    Subscription subscription = subscription(user, Set.of(vlessServer, jsonServer));
+
+    when(userRepository.findByVerificationCode(code)).thenReturn(Optional.of(user));
+    when(subscriptionRepository
+        .findFirstWithTariffAndServersByUser_IdOrderByStartDateDesc(user.getId()))
+        .thenReturn(Optional.of(subscription));
+    doNothing().when(xuiPanelService)
+        .createOrUpdateClient(vlessServer, user, subscription);
+    doNothing().when(xuiPanelService)
+        .createOrUpdateClient(jsonServer, user, subscription);
+    when(xuiPanelService.getVlessConfig(vlessServer, user)).thenReturn("vless://test");
+    when(xuiPanelService.getJsonConfig(jsonServer, user)).thenReturn("{}");
+
+    configSyncService.asyncSyncSubscription(code);
+
+    verify(configCacheService).evictIfRevision(eq(user.getId()), anyLong());
+    verify(configCacheService, never()).putIfRevision(any(), any(), anyLong());
   }
 
   private User user(Long id, String username) {

@@ -188,6 +188,12 @@ body[data-theme="dark"] {
     font-size: 11px;
 }
 
+.formError {
+    padding: 0 24px 12px;
+    color: #ef4444;
+    font-size: 12px;
+}
+
 .footer {
     padding: 24px;
     border-top: 1px solid var(--content-border);

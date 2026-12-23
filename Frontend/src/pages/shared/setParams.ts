@@ -48,6 +48,7 @@ export const createDataFetcher = <
                 filters: updatedFilters,
                 isLoading: false,
                 isInitialized: true,
+                error: null,
             } as unknown as Partial<T_Store>);
             errorStore.setCriticalError(200);
         } catch (error) {

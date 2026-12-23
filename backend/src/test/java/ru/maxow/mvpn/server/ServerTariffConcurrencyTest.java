@@ -107,17 +107,20 @@ class ServerTariffConcurrencyTest {
     TransactionTemplate transactions = new TransactionTemplate(transactionManager);
 
     try {
-      Future<?> first = executor.submit(() -> transactions.executeWithoutResult(status -> {
+      final Future<?> first = executor.submit(() -> transactions.executeWithoutResult(status -> {
         serverRepository.findAllForUpdate();
         lockHeld.countDown();
         await(release);
       }));
       assertThat(lockHeld.await(LOCK_WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
 
-      Future<?> second = executor.submit(() -> transactions.executeWithoutResult(status -> {
+      CountDownLatch secondAttemptStarted = new CountDownLatch(LATCH_PARTICIPANTS);
+      final Future<?> second = executor.submit(() -> transactions.executeWithoutResult(status -> {
+        secondAttemptStarted.countDown();
         serverRepository.findAllForUpdate();
         secondAcquired.countDown();
       }));
+      assertThat(secondAttemptStarted.await(LOCK_WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
       assertThat(secondAcquired.await(BLOCKED_UPDATE_MILLIS, TimeUnit.MILLISECONDS))
           .isFalse();
 

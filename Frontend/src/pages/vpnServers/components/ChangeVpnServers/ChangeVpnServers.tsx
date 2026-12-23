@@ -7,6 +7,7 @@ import useServersStore from "@store/useServersStore.ts";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ServerService } from "@api/services/serverService.ts";
+import { serverMessages } from "@/locales/messages.ts";
 
 type FormData = z.infer<typeof schema>;
 
@@ -32,6 +33,7 @@ export default function ChangeVpnServers() {
     const { setIsChangeOpen, isOpen, fetchServers } = useServersStore();
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [refreshError, setRefreshError] = useState(false);
 
     const fileName = selectedFile ? selectedFile.name : "Файл не выбран";
     const {
@@ -94,6 +96,7 @@ export default function ChangeVpnServers() {
     };
 
     const onSubmit = async (data: FormData) => {
+        setRefreshError(false);
         try {
             let sshKeyPath: string = "";
             if (selectedFile) {
@@ -113,7 +116,12 @@ export default function ChangeVpnServers() {
             else {
                 await ServerService.updateServer(isOpen, cleanedData);
             }
-            await fetchServers({});
+            const currentPage = useServersStore.getState().filters.page;
+            await fetchServers({ page: currentPage });
+            if (useServersStore.getState().error) {
+                setRefreshError(true);
+                return;
+            }
             setIsChangeOpen(false);
 
         } catch (error) {
@@ -353,6 +361,11 @@ export default function ChangeVpnServers() {
                                 </div>
                             </div>
                         </form>
+                        {refreshError && (
+                            <div className={styles.formError} role="alert">
+                                {serverMessages.formRefreshError}
+                            </div>
+                        )}
                         <div className={styles.footer}>
                             <button
                                 className={styles.cancel}
