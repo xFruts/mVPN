@@ -4,9 +4,11 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.telegram.telegrambots.meta.TelegramBotsApi;
+import org.telegram.telegrambots.meta.api.methods.GetMe;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.updatesreceivers.DefaultBotSession;
 import ru.maxow.mvpn.telegram.adapter.VpnBot;
+import ru.maxow.mvpn.telegram.monitoring.TelegramApiProbe;
 
 /**
  * Configuration class for setting up the Telegram Bots API.
@@ -26,5 +28,10 @@ public class TelegramConfiguration {
     var api = new TelegramBotsApi(DefaultBotSession.class);
     api.registerBot(telegramBot);
     return api;
+  }
+
+  @Bean
+  public TelegramApiProbe telegramApiProbe(VpnBot telegramBot) {
+    return () -> telegramBot.execute(new GetMe());
   }
 }

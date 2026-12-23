@@ -43,6 +43,7 @@ bot:
   enabled: ${TELEGRAM_BOT_ENABLED:false}
   token: ${TELEGRAM_BOT_TOKEN}
   username: ${TELEGRAM_BOT_USERNAME}
+  health-check-interval-ms: ${TELEGRAM_HEALTH_CHECK_INTERVAL_MS:60000}
 
 minio:
   url: http://127.0.0.1:9000
