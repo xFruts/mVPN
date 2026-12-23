@@ -31,6 +31,7 @@ public class ServerServiceImpl implements ServerService {
   ServerRepository serverRepository;
   ServerMapper serverMapper;
   MinioService minioService;
+  ServerMonitoringService serverMonitoringService;
 
   @Override
   public PageListServerDto getServers(Integer page, Integer size, List<String> sort,
@@ -96,6 +97,17 @@ public class ServerServiceImpl implements ServerService {
     server.setStatus(status);
     server = serverRepository.save(server);
     return serverMapper.toDto(server);
+  }
+
+  @Override
+  public void refreshServerMetrics() {
+    serverMonitoringService.refreshServersMetrics();
+  }
+
+  @Override
+  public ServerMetricsStatusDto getServerMetricsStatus() {
+    return new ServerMetricsStatusDto()
+        .inProgress(serverMonitoringService.isMetricsUpdateInProgress());
   }
 
   @Override

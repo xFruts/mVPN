@@ -8,9 +8,64 @@
     padding: 12px 16px;
 }
 
+.refreshMetricsButton {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--button-create-border);
+    border-radius: 12px;
+    color: var(--button-create-text);
+    background-color: var(--button-create-bg);
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.refreshMetricsButton:hover:not(:disabled) {
+    background-color: var(--button-create-hover-bg);
+    border-color: var(--button-create-hover-border);
+}
+
+.refreshMetricsButton:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.spinning {
+    animation: spin 1s linear infinite;
+}
+
+.errorText {
+    padding: 8px 16px 0;
+    color: #dc2626;
+    font-size: 12px;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
 
 @media (max-width: 768px) {
     .padding {
         padding: 0 0;
+    }
+
+    .serversButton {
+        flex-wrap: wrap;
+    }
+
+    .refreshMetricsButton {
+        padding: 8px;
+    }
+
+    .refreshMetricsButton span {
+        display: none;
     }
 }

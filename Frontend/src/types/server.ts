@@ -60,3 +60,7 @@ export interface ServersAllGet {
     name: string;
     location: string;
 }
+
+export interface ServerMetricsStatus {
+    inProgress: boolean;
+}

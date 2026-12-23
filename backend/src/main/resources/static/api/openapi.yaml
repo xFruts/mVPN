@@ -37,6 +37,10 @@ paths:
     $ref: './paths/servers.yaml#/ListServerNameWithLocation'
   /v1/servers/ssh-keys:
     $ref: './paths/servers.yaml#/ServerSshKeyUpload'
+  /v1/servers/refresh-metrics:
+    $ref: './paths/servers.yaml#/ServerMetricsRefresh'
+  /v1/servers/metrics-status:
+    $ref: './paths/servers.yaml#/ServerMetricsStatus'
   /v1/servers/{id}:
     $ref: './paths/servers.yaml#/ServerSingle'
   /v1/servers/{id}/status:

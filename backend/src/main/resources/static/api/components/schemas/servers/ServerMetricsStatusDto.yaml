@@ -1,0 +1,5 @@
+type: object
+properties:
+  inProgress:
+    type: boolean
+    description: true, если обновление метрик выполняется

@@ -47,6 +47,16 @@ public class ServerController implements ServersApi {
   }
 
   @Override
+  public void refreshServerMetrics() {
+    serverService.refreshServerMetrics();
+  }
+
+  @Override
+  public ServerMetricsStatusDto getServerMetricsStatus() {
+    return serverService.getServerMetricsStatus();
+  }
+
+  @Override
   public ServerResponseDto updateServerIp(Long id, UpdateServerIpRequestDto request) {
     return serverService.updateServerIp(id, request);
   }

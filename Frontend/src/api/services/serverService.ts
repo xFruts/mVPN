@@ -5,6 +5,7 @@ import type {
     ServerIpPatch,
     ServerPut,
     ServersAllGet,
+    ServerMetricsStatus,
 } from "@/types/server.ts";
 import type {
     GetServerData,
@@ -52,6 +53,17 @@ export const ServerService = {
 
     async updateStatusServer(id: number, status: string): Promise<void> {
         await apiClient.patch<ServerPut>(url + `/${id}/status`, status);
+    },
+
+    async refreshServerMetrics(): Promise<void> {
+        await apiClient.post<void>(url + "/refresh-metrics");
+    },
+
+    async getServerMetricsStatus(): Promise<ServerMetricsStatus> {
+        const response = await apiClient.get<ServerMetricsStatus>(
+            url + "/metrics-status",
+        );
+        return response.data;
     },
 
     async updateServerIp(id: number, ip: string): Promise<void> {

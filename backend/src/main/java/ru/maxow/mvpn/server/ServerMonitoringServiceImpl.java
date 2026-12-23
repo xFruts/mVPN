@@ -3,9 +3,10 @@ package ru.maxow.mvpn.server;
 import com.jcraft.jsch.ChannelExec;
 import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.Session;
-import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -15,19 +16,66 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.net.InetAddress;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE, makeFinal = true)
 public class ServerMonitoringServiceImpl implements ServerMonitoringService {
 
+  private static final int PING_TIMEOUT_MS = 5000;
+  private static final int SSH_TIMEOUT_MS = 10000;
+
   ServerRepository serverRepository;
   ServerSshKeyStorageService sshKeyStorageService;
+  TaskExecutor taskExecutor;
+  AtomicBoolean metricsUpdateInProgress = new AtomicBoolean(false);
+
+  public ServerMonitoringServiceImpl(
+      ServerRepository serverRepository,
+      ServerSshKeyStorageService sshKeyStorageService,
+      @Qualifier("applicationTaskExecutor") TaskExecutor taskExecutor) {
+    this.serverRepository = serverRepository;
+    this.sshKeyStorageService = sshKeyStorageService;
+    this.taskExecutor = taskExecutor;
+  }
 
   @Override
   @Scheduled(fixedRate = 60000)
   public void updateServersMetrics() {
+    if (metricsUpdateInProgress.compareAndSet(false, true)) {
+      runMetricsUpdate();
+    }
+  }
+
+  @Override
+  public void refreshServersMetrics() {
+    if (!metricsUpdateInProgress.compareAndSet(false, true)) {
+      return;
+    }
+
+    try {
+      taskExecutor.execute(this::runMetricsUpdate);
+    } catch (RuntimeException e) {
+      metricsUpdateInProgress.set(false);
+      throw e;
+    }
+  }
+
+  @Override
+  public boolean isMetricsUpdateInProgress() {
+    return metricsUpdateInProgress.get();
+  }
+
+  private void runMetricsUpdate() {
+    try {
+      doUpdateServersMetrics();
+    } finally {
+      metricsUpdateInProgress.set(false);
+    }
+  }
+
+  private void doUpdateServersMetrics() {
     List<Server> servers = serverRepository.findAll();
     log.debug("Starting server metrics update for {} servers.", servers.size());
 
@@ -90,7 +138,7 @@ public class ServerMonitoringServiceImpl implements ServerMonitoringService {
   private boolean updatePing(Server server) throws Exception {
     long startTime = System.currentTimeMillis();
     boolean reachable = InetAddress.getByName(server.getIp())
-        .isReachable(5000); // 5 сек таймаут
+        .isReachable(PING_TIMEOUT_MS);
     long endTime = System.currentTimeMillis();
 
     if (reachable) {
@@ -124,13 +172,14 @@ public class ServerMonitoringServiceImpl implements ServerMonitoringService {
         session.setPassword(server.getPassword());
       }
 
-      session.connect(10000);
+      session.setTimeout(SSH_TIMEOUT_MS);
+      session.connect(SSH_TIMEOUT_MS);
 
       channel = (ChannelExec) session.openChannel("exec");
       // loadavg 1-min value + CPU count → load as 0–100% of capacity
       channel.setCommand("cat /proc/loadavg; nproc");
       try (InputStream responseStream = channel.getInputStream()) {
-        channel.connect();
+        channel.connect(SSH_TIMEOUT_MS);
 
         String response = new String(responseStream.readAllBytes(), StandardCharsets.UTF_8);
         parseLoadResponse(server, response);

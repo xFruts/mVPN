@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import ru.maxow.mvpn.model.ServerStatus;
 
@@ -48,6 +49,9 @@ class ServerMonitoringServiceImplDeterministicTest {
   @Mock
   private ServerSshKeyStorageService sshKeyStorageService;
 
+  @Mock
+  private TaskExecutor taskExecutor;
+
   @InjectMocks
   private ServerMonitoringServiceImpl service;
 
@@ -81,7 +85,7 @@ class ServerMonitoringServiceImplDeterministicTest {
 
            doNothing().when(channel).setCommand(LOAD_CMD);
            when(channel.getInputStream()).thenReturn(loadResponse);
-           doNothing().when(channel).connect();
+           doNothing().when(channel).connect(anyInt());
            when(channel.isConnected()).thenReturn(false);
          })) {
       inetMock.when(() -> InetAddress.getByName("10.0.0.1")).thenReturn(inetAddress);
@@ -127,7 +131,7 @@ class ServerMonitoringServiceImplDeterministicTest {
            when(session.openChannel("exec")).thenReturn(channel);
            doNothing().when(channel).setCommand(LOAD_CMD);
            when(channel.getInputStream()).thenReturn(loadResponse);
-           doNothing().when(channel).connect();
+           doNothing().when(channel).connect(anyInt());
            when(channel.isConnected()).thenReturn(false);
          })) {
       inetMock.when(() -> InetAddress.getByName("10.0.0.5")).thenReturn(inetAddress);
@@ -165,7 +169,7 @@ class ServerMonitoringServiceImplDeterministicTest {
            when(session.openChannel("exec")).thenReturn(channel);
            doNothing().when(channel).setCommand(LOAD_CMD);
            when(channel.getInputStream()).thenReturn(loadResponse);
-           doNothing().when(channel).connect();
+           doNothing().when(channel).connect(anyInt());
            when(channel.isConnected()).thenReturn(false);
          })) {
       inetMock.when(() -> InetAddress.getByName("10.0.0.6")).thenReturn(inetAddress);
@@ -209,7 +213,7 @@ class ServerMonitoringServiceImplDeterministicTest {
 
            doNothing().when(channel).setCommand(LOAD_CMD);
            when(channel.getInputStream()).thenReturn(loadResponse);
-           doNothing().when(channel).connect();
+           doNothing().when(channel).connect(anyInt());
            when(channel.isConnected()).thenReturn(false);
          })) {
       inetMock.when(() -> InetAddress.getByName("10.0.0.10")).thenReturn(inetAddress);
@@ -407,6 +411,20 @@ class ServerMonitoringServiceImplDeterministicTest {
     verify(serverRepository, never()).existsById(anyLong());
     verify(serverRepository, never()).save(any());
     verifyNoInteractions(sshKeyStorageService);
+  }
+
+  @Test
+  void givenRefreshRequestWhenTaskCompletesThenStatusIsReset() {
+    service.refreshServersMetrics();
+
+    assertThat(service.isMetricsUpdateInProgress()).isTrue();
+    ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
+    verify(taskExecutor).execute(task.capture());
+
+    when(serverRepository.findAll()).thenReturn(List.of());
+    task.getValue().run();
+
+    assertThat(service.isMetricsUpdateInProgress()).isFalse();
   }
 
   private Server server(String ip) {

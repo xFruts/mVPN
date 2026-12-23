@@ -17,6 +17,11 @@ function getMessage(key: string): string {
     return line.slice(key.length + 1);
 }
 
+export const serverMessages = {
+    refreshMetrics: getMessage("server.metrics.refresh"),
+    refreshMetricsError: getMessage("server.metrics.refreshError"),
+};
+
 export const serverIpMessages = {
     edit: getMessage("server.ip.edit"),
     title: getMessage("server.ip.title"),

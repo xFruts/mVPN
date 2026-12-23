@@ -37,6 +37,9 @@ class ServerServiceTest {
   @Mock
   private ServerMapper serverMapper;
 
+  @Mock
+  private ServerMonitoringService serverMonitoringService;
+
   @InjectMocks
   private ServerServiceImpl serverService;
 
@@ -448,6 +451,27 @@ class ServerServiceTest {
       verify(serverRepository).findById(999L);
       verify(serverRepository, never()).save(any());
       verify(serverMapper, never()).toDto(any());
+    }
+  }
+
+  @Nested
+  @DisplayName("Обновление метрик (POST /v1/servers/refresh-metrics)")
+  class RefreshServerMetricsTests {
+
+    @Test
+    void shouldStartMonitoringUpdate() {
+      serverService.refreshServerMetrics();
+
+      verify(serverMonitoringService).refreshServersMetrics();
+    }
+
+    @Test
+    void shouldReturnMetricsStatus() {
+      when(serverMonitoringService.isMetricsUpdateInProgress()).thenReturn(true);
+
+      ServerMetricsStatusDto result = serverService.getServerMetricsStatus();
+
+      assertThat(result.getInProgress()).isTrue();
     }
   }
 

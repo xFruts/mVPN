@@ -23,6 +23,10 @@ public interface ServerService {
 
   ServerResponseDto updateServerStatus(Long id, ServerStatus status);
 
+  void refreshServerMetrics();
+
+  ServerMetricsStatusDto getServerMetricsStatus();
+
   ServerResponseDto updateServerIp(Long id, UpdateServerIpRequestDto request);
 
   UploadSshKeyResponseDto uploadServerSshKey(MultipartFile file);

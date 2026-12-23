@@ -244,6 +244,37 @@ ServerSshKeyUpload:
       403:
         $ref: '../components/responses/error/Forbidden.yaml'
 
+ServerMetricsRefresh:
+  post:
+    operationId: refreshServerMetrics
+    summary: Принудительно обновить метрики серверов
+    description: Обновляет uptime, статус, пинг и нагрузку всех серверов
+    tags: [Servers]
+    responses:
+      '202':
+        description: Обновление метрик запущено в фоне
+      401:
+        $ref: '../components/responses/error/Unauthorized.yaml'
+      403:
+        $ref: '../components/responses/error/Forbidden.yaml'
+
+ServerMetricsStatus:
+  get:
+    operationId: getServerMetricsStatus
+    summary: Получить статус обновления метрик серверов
+    tags: [Servers]
+    responses:
+      '200':
+        description: Статус обновления метрик
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas/servers/ServerMetricsStatusDto.yaml'
+      401:
+        $ref: '../components/responses/error/Unauthorized.yaml'
+      403:
+        $ref: '../components/responses/error/Forbidden.yaml'
+
 ListServerNameWithLocation:
   get:
     operationId: getServersNameAndLocation
