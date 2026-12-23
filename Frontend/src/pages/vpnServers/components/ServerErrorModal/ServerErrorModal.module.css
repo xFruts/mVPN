@@ -1,0 +1,82 @@
+.modal {
+    width: min(100%, 520px);
+    max-height: 80vh;
+    overflow: auto;
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    background: var(--card-bg);
+    box-shadow: 0 10px 25px rgb(0 0 0 / 20%);
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.header h2 {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 18px;
+}
+
+.close {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    padding: 4px;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 24px;
+}
+
+.label {
+    color: var(--text-primary);
+    font-size: 12px;
+}
+
+.reason {
+    margin: 0 0 8px;
+    color: #dc2626;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.details {
+    margin: 0;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 24px 24px;
+}
+
+.closeButton {
+    padding: 9px 16px;
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+}

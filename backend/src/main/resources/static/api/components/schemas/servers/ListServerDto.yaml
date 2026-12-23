@@ -42,6 +42,12 @@ properties:
     format: double
     description: Время аптайма в процентах
     example: 80.00
+  lastErrorCode:
+    type: string
+    description: Код последней ошибки мониторинга
+  lastError:
+    type: string
+    description: Краткое безопасное описание последней ошибки мониторинга
   sshAuthType:
     $ref: './SshAuthType.yaml'
   subscriptionFormat:

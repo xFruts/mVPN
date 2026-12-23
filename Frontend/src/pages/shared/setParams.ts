@@ -20,8 +20,11 @@ export const createDataFetcher = <
     set: (partial: Partial<T_Store>) => void,
     dataKey: keyof T_Store,
 ) => {
+    let latestRequestId = 0;
+
     return async (newParams: Partial<T_Filters>) => {
-        set({ isLoading: true } as Partial<T_Store>);
+        const requestId = ++latestRequestId;
+        set({ isLoading: true, error: null } as Partial<T_Store>);
 
 
         const updatedFilters: T_Filters = { ...get().filters, ...newParams };
@@ -40,6 +43,7 @@ export const createDataFetcher = <
 
         try {
             const data = await serviceMethod(updatedFilters);
+            if (requestId !== latestRequestId) return;
 
             set({
                 [dataKey]: data.content,
@@ -48,15 +52,17 @@ export const createDataFetcher = <
                 filters: updatedFilters,
                 isLoading: false,
                 isInitialized: true,
+                error: null,
             } as unknown as Partial<T_Store>);
             errorStore.setCriticalError(200);
         } catch (error) {
+            if (requestId !== latestRequestId) return;
             if (error instanceof ApiError) {
                 const apiError = error as ApiErrorType;
-                console.log(apiError.statusCode);
+                console.error("API Error:", apiError.statusCode);
                 errorStore.setCriticalError(apiError.statusCode);
             } else {
-                console.error("Unknown error:", error);
+                console.error("Unknown error");
                 errorStore.setCriticalError(0);
             }
             set({ isLoading: false, isInitialized: true, error: error } as Partial<T_Store>);

@@ -34,7 +34,7 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
     (response) => response,
     (error) => {
-        console.error("API Error:", error);
+        console.error("API Error:", error.response?.status ?? "no response");
 
         if (error.response) {
             const { status, data } = error.response;

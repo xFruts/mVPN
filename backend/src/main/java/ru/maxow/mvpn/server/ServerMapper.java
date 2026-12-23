@@ -29,6 +29,8 @@ public interface ServerMapper {
   @Mapping(target = "successfulChecks", ignore = true)
   @Mapping(target = "failedChecks", ignore = true)
   @Mapping(target = "hostKey", ignore = true)
+  @Mapping(target = "lastErrorCode", ignore = true)
+  @Mapping(target = "lastError", ignore = true)
   @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
   void updateFromDto(CreateUpdateServerRequestDto dto, @MappingTarget Server server);
 }

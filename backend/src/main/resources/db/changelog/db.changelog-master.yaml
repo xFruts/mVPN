@@ -19,3 +19,5 @@ databaseChangeLog:
         file: db/changelog/changes/010-telegram-language-preference.yaml
     - include:
         file: db/changelog/changes/011-drop-payment-settings.yaml
+    - include:
+        file: db/changelog/changes/012-add-server-last-error.yaml

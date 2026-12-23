@@ -81,9 +81,9 @@ export const SAMPLES = [
     },
 ];
 
-export const AUTH_TYPE = ["PASSWORD", "KEY"];
+export const AUTH_TYPE = ["PASSWORD", "KEY"] as const;
 
-export const SUBSCRIPTION_FORMAT = ["VLESS", "JSON"];
+export const SUBSCRIPTION_FORMAT = ["VLESS", "JSON"] as const;
 
 export const UserCards = [
     {

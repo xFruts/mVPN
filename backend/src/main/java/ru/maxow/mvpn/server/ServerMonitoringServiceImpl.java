@@ -25,6 +25,10 @@ public class ServerMonitoringServiceImpl implements ServerMonitoringService {
 
   private static final int PING_TIMEOUT_MS = 5000;
   private static final int SSH_TIMEOUT_MS = 10000;
+  private static final int MAX_ERROR_LENGTH = 1000;
+  private static final String PING_TIMEOUT_ERROR = "PING_TIMEOUT";
+  private static final String SSH_ERROR = "SSH_ERROR";
+  private static final String MONITORING_ERROR = "MONITORING_ERROR";
 
   ServerRepository serverRepository;
   ServerSshKeyStorageService sshKeyStorageService;
@@ -87,6 +91,8 @@ public class ServerMonitoringServiceImpl implements ServerMonitoringService {
   }
 
   private void processSingleServer(Server server) {
+    server.setLastErrorCode(null);
+    server.setLastError(null);
     try {
       boolean isReachable = updatePing(server);
 
@@ -98,6 +104,7 @@ public class ServerMonitoringServiceImpl implements ServerMonitoringService {
       } else {
         server.setStatus(ServerStatus.INACTIVE);
         server.setLoad(0);
+        server.setLastErrorCode(PING_TIMEOUT_ERROR);
       }
 
       updateUptimePercentage(server, isReachable);
@@ -112,7 +119,14 @@ public class ServerMonitoringServiceImpl implements ServerMonitoringService {
       log.warn("Server '{}' (id={}) was deleted during metrics update, skipping.",
           server.getName(), server.getId());
     } catch (Exception e) {
-      log.error("Failed to update metrics for server {}: {}", server.getName(), e.getMessage());
+      log.error("Failed to update metrics for server {}: {}",
+          server.getName(), extractErrorMessage(e, server));
+      if (server.getLastErrorCode() == null) {
+        server.setLastErrorCode(MONITORING_ERROR);
+      }
+      if (server.getLastError() == null) {
+        server.setLastError(extractErrorMessage(e, server));
+      }
       try {
         server.setStatus(ServerStatus.INACTIVE);
         server.setPing("N/A");
@@ -185,9 +199,11 @@ public class ServerMonitoringServiceImpl implements ServerMonitoringService {
         parseLoadResponse(server, response);
       }
     } catch (Exception e) {
-      log.error("SSH error for server {}: {}", server.getName(), e.getMessage());
+      log.error("SSH error for server {}: {}",
+          server.getName(), extractErrorMessage(e, server));
       server.setStatus(ServerStatus.INACTIVE);
       server.setLoad(0);
+      server.setLastErrorCode(SSH_ERROR);
       throw new RuntimeException("Failed to execute SSH command", e);
     } finally {
       if (channel != null && channel.isConnected()) {
@@ -197,6 +213,35 @@ public class ServerMonitoringServiceImpl implements ServerMonitoringService {
         session.disconnect();
       }
     }
+  }
+
+  private String extractErrorMessage(Throwable error, Server server) {
+    Throwable root = error;
+    while (root.getCause() != null && root.getCause() != root) {
+      root = root.getCause();
+    }
+
+    String message = root.getMessage();
+    if (message == null || message.isBlank()) {
+      message = root.getClass().getSimpleName();
+    }
+
+    message = redactSecrets(message, server);
+    return message.length() <= MAX_ERROR_LENGTH
+        ? message : message.substring(0, MAX_ERROR_LENGTH);
+  }
+
+  private String redactSecrets(String message, Server server) {
+    String result = message;
+    String[] secrets = {
+        server.getPassword(), server.getXuiPassword(), server.getXuiAuthToken()
+    };
+    for (String secret : secrets) {
+      if (secret != null && !secret.isBlank()) {
+        result = result.replace(secret, "***");
+      }
+    }
+    return result;
   }
 
   private boolean isKeyAuth(Server server) {

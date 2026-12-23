@@ -60,6 +60,8 @@ class ServerMonitoringServiceImplDeterministicTest {
   void givenReachableServerWhenUpdateMetricsThenSetActiveAndNormalizedLoad() throws Exception {
     Server server = server("10.0.0.1");
     server.setStatus(ServerStatus.INACTIVE);
+    server.setLastErrorCode("SSH_ERROR");
+    server.setLastError("old error");
     server.setSuccessfulChecks(2L);
     server.setFailedChecks(1L);
 
@@ -103,6 +105,8 @@ class ServerMonitoringServiceImplDeterministicTest {
     assertThat(saved.getSuccessfulChecks()).isEqualTo(3L);
     assertThat(saved.getFailedChecks()).isEqualTo(1L);
     assertThat(saved.getUptime()).isEqualTo(75.0);
+    assertThat(saved.getLastErrorCode()).isNull();
+    assertThat(saved.getLastError()).isNull();
   }
 
   @Test
@@ -256,6 +260,8 @@ class ServerMonitoringServiceImplDeterministicTest {
     assertThat(saved.getSuccessfulChecks()).isEqualTo(5L);
     assertThat(saved.getFailedChecks()).isEqualTo(1L);
     assertThat(saved.getUptime()).isEqualTo(83.33);
+    assertThat(saved.getLastErrorCode()).isEqualTo("PING_TIMEOUT");
+    assertThat(saved.getLastError()).isNull();
   }
 
   @Test
@@ -277,7 +283,7 @@ class ServerMonitoringServiceImplDeterministicTest {
          MockedConstruction<JSch> ignored = mockConstruction(JSch.class, (jsch, context) -> {
            Session session = mock(Session.class);
            when(jsch.getSession("admin", "10.0.0.3", 22)).thenReturn(session);
-           doThrow(new RuntimeException("ssh down")).when(session).connect(anyInt());
+           doThrow(new RuntimeException("ssh down pwd pwd")).when(session).connect(anyInt());
          })) {
       inetMock.when(() -> InetAddress.getByName("10.0.0.3")).thenReturn(inetAddress);
       service.updateServersMetrics();
@@ -292,6 +298,9 @@ class ServerMonitoringServiceImplDeterministicTest {
     assertThat(saved.getLoad()).isZero();
     assertThat(saved.getSuccessfulChecks()).isEqualTo(1L);
     assertThat(saved.getFailedChecks()).isEqualTo(2L);
+    assertThat(saved.getLastErrorCode()).isEqualTo("SSH_ERROR");
+    assertThat(saved.getLastError()).contains("ssh down *** ***");
+    assertThat(saved.getLastError()).doesNotContain("pwd");
   }
 
   @Test
